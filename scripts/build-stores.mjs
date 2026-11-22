@@ -58,9 +58,11 @@ const posting = (base, s, file) => ({
   description: `${base.description}<p>勤務地はニンニン ${s.name}（${s.access}）です。</p>`,
 })
 
-const storeLinks = (current) => stores.map((s) => (s.slug === current
+// 店舗の並びは stores.json の順（公式サイトの店舗一覧と同じエリア順）。group が変わる所にエリア名を 1 つ入れる
+const byArea = (row) => stores.map((s, i) => `${i === 0 || stores[i - 1].group !== s.group ? `<li class="store-nav__area">${s.group}</li>\n          ` : ''}${row(s)}`).join('\n          ')
+const storeLinks = (current) => byArea((s) => (s.slug === current
   ? `<li><span class="store-nav__current" aria-current="page">${s.name}</span></li>`
-  : `<li><a href="store-${s.slug}.html">${s.name}の求人</a></li>`)).join('\n          ')
+  : `<li><a href="store-${s.slug}.html">${s.name}の求人</a></li>`))
 
 const faq = [
   ['勤務地は選べますか？', 'はい、面接時にご希望の勤務地をお伺いします。自宅から通いやすい店舗への配属を基本としています。複数の希望店舗をお伝えいただけると選考がスムーズです。'],
@@ -79,11 +81,11 @@ const page = (s) => {
   const full = `ニンニン${s.name}`
   const addr = s.street ? `${s.pref}${s.city}${s.street}` : ''
   const title = s.comingSoon
-    ? `${full}（2026年秋口OPEN予定）のオープニングスタッフ求人｜ポケカ専門店ニンニン採用`
+    ? `${full}（OPEN予定）のオープニングスタッフ求人｜ポケカ専門店ニンニン採用`
     : `${full}${s.opening ? 'のオープニングスタッフ求人' : 'のアルバイト・正社員求人'}｜時給1,400円〜｜ポケカ・トレカのカードショップ｜${s.access.split('・')[0]}` // 駅が 2 つある店は title には最寄りだけ
   // 求職者の検索語（「カードショップ バイト」「トレカ 求人」）も入れる
   const desc = s.comingSoon
-    ? `ポケモンカード専門のカードショップ「ニンニン」の${s.name}は2026年秋口にオープン予定。オープニングスタッフ（アルバイト・正社員）の募集を予定しています。未経験歓迎、ポケカの知識は入社後に学べます。`
+    ? `ポケモンカード専門のカードショップ「ニンニン」の${s.name}はオープン予定。オープニングスタッフ（アルバイト・正社員）の募集を予定しています。未経験歓迎、ポケカの知識は入社後に学べます。`
     // スマホの検索結果は先頭 70 字前後で切れる → 給与と応募のしやすさを先に、住所は後ろに
     : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト時給1,400〜1,500円、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
@@ -146,7 +148,7 @@ const page = (s) => {
     .map((o) => `<a href="store-${o.slug}.html" class="store-dl__map">${o.name}${o.comingSoon ? '（OPEN予定）' : ''}</a>`).join('・')
   const town = s.area.split('・').pop()
   const lead = s.comingSoon
-    ? `${s.area}でポケカ・トレカのカードショップのアルバイトや正社員を探している方へ。${full}は2026年秋口にオープン予定のポケモンカード専門店です。カードの販売・買取・査定、オリパの企画、対戦スペースの運営など、お客様の「好き」を支える仕事をお任せします。`
+    ? `${s.area}でポケカ・トレカのカードショップのアルバイトや正社員を探している方へ。${full}はオープン予定のポケモンカード専門店です。カードの販売・買取・査定、オリパの企画、対戦スペースの運営など、お客様の「好き」を支える仕事をお任せします。`
     : `${full}は、${s.access}にある${s.kind || 'ポケモンカード専門のカードショップ'}です。${s.note || ''}${town}でトレカショップ・カードショップのアルバイトや正社員を探している方に向けて、この店舗で応募できる条件をまとめました。カードの販売・買取・査定、オリパの企画、対戦スペースの運営など、お客様の「好き」を支える仕事をお任せします。ポケカの知識は入社後の研修で身につきます。`
   const quote = s.quote ? `
           <blockquote class="store-quote"><p>「${s.quote}」</p><cite>${s.quoteBy}（<a href="${s.interview}">インタビューを読む</a>）</cite></blockquote>` : ''
@@ -355,7 +357,7 @@ const list = (items) => `<ul class="guide-list">${items.map((i) => `<li>${i}</li
 const h2 = (id, text) => `<h2 id="${id}" class="font-heading font-bold text-xl lg:text-2xl text-gray-900 mt-10 mb-4">${text}</h2>`
 const h3 = (text) => `<h3 class="font-bold text-gray-900 mt-6 mb-2">${text}</h3>`
 const glink = (href, text) => `<a href="${href}" class="store-dl__map">${text}</a>`
-const storeItems = stores.map((o) => `<li><a href="store-${o.slug}.html">${o.name}${o.comingSoon ? '（OPEN予定）' : `（${o.access}）`}</a></li>`).join('\n          ')
+const storeItems = byArea((o) => `<li><a href="store-${o.slug}.html">${o.name}${o.comingSoon ? '（OPEN予定）' : `（${o.access}）`}</a></li>`)
 const guideNote = `<p class="text-xs text-gray-500 mt-3">株式会社NINJA（ポケモンカード専門店ニンニン）採用チームが、募集要項と店長インタビューをもとに作成しました。最終更新 ${updated}</p>
       <p class="mt-5"><a class="btn-primary" data-cta="guide-top" href="jobs.html">ニンニンの募集要項を見る</a></p>`
 const related = (items) => `${h2('related', 'あわせて読む')}

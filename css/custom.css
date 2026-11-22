@@ -1211,6 +1211,58 @@ strong { color: var(--body); }
   .store-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* エリア別の見出しとジャンプ（公式サイトの店舗一覧と同じ並び）。PC は 1 画面に収まるので並び順だけ */
+.store-area-nav, .store-area-head { display: none; }
+@media (max-width: 1023px) {
+  .store-area-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .store-area-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--body);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .store-area-nav a span { color: var(--pika-text); }
+  .store-area-nav + .store-grid { margin-top: 24px; }
+  .store-area-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    grid-column: 1 / -1;
+    margin-top: 16px;
+    color: var(--body);
+    font-size: 18px;
+    font-weight: 900;
+    scroll-margin-top: 88px;
+  }
+  .store-area-head:first-child { margin-top: 0; }
+  .store-area-head::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+  }
+  .store-area-head span {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+}
+
 
 /* ========================================
    YOUTUBE（社長チャンネル動画一覧）
@@ -3514,6 +3566,8 @@ body { overflow-x: clip; }
 .store-nav a, .store-nav__current { display: inline-block; padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: #fff; color: var(--body); min-height: 40px; }
 .store-nav a:hover { border-color: var(--pika); background: var(--pika-light, #FFF7CC); }
 .store-nav__current { background: var(--pika); border-color: var(--pika); font-weight: 700; }
+.store-nav__area { flex-basis: 100%; margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--body); }
+.store-nav__area:first-child { margin-top: 0; }
 .store-coming-box { border: 1px solid var(--border); border-radius: 12px; padding: 20px; background: #fff; }
 .store-coming-box__lead { font-weight: 700; font-size: 18px; margin-bottom: 8px; color: var(--body); }
 .store-coming-box .job-pick__actions { margin-top: 14px; }

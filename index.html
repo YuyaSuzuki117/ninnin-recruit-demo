@@ -31,7 +31,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Sora:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Sora:wght@600;700;800&display=swap"></noscript>
 
-  <link rel="stylesheet" href="css/custom.css?v=20261028a">
+  <link rel="stylesheet" href="css/custom.css?v=20261123a">
   <link rel="stylesheet" href="css/tailwind.css?v=20261015b">
 
   <!-- Microsoft Clarity（ヒートマップ・行動記録）— ▼ "CLARITY_PROJECT_ID" を実プロジェクトIDに置換すると有効化 -->
@@ -557,10 +557,17 @@
       <div class="fade-in">
         <div class="sec-label">STORES</div>
         <h2 class="sec-title">店舗一覧</h2>
-        <p class="sec-sub">全国11拠点。あなたの街のニンニンで働きませんか？<br>2026年11月、遊戯王専門店「ニンニン2nd」がOPEN予定！オープニングスタッフを募集中です。心斎橋店も秋口OPEN予定です。</p>
+        <p class="sec-sub">全国11拠点。あなたの街のニンニンで働きませんか？<br>2026年11月、遊戯王専門店「ニンニン2nd」がOPEN予定！オープニングスタッフを募集中です。心斎橋店もOPEN予定です。</p>
       </div>
 
+      <nav class="store-area-nav" aria-label="エリアで探す">
+        <a href="#stores-tokyo">東京<span class="font-num">5</span></a>
+        <a href="#stores-kanto">横浜・大宮<span class="font-num">2</span></a>
+        <a href="#stores-osaka">大阪<span class="font-num">3</span></a>
+        <a href="#stores-okinawa">沖縄<span class="font-num">1</span></a>
+      </nav>
       <div class="store-grid">
+        <p class="store-area-head" id="stores-tokyo">東京<span>5店舗</span></p>
         <div class="store-card store-card--featured holo-card store-card-hover tilt-card slide-left">
           <div class="store-img">
             <span class="store-badge">本店</span>
@@ -582,6 +589,17 @@
             <p class="store-addr">東京都千代田区外神田3丁目15 麻野ビル 2F</p>
             <p class="store-station">末広町駅 徒歩2分・JR秋葉原駅 徒歩6分</p>
             <a href="store-akihabara-2.html" class="store-link">秋葉原2号店の求人を見る <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="store-card holo-card store-card-hover tilt-card fade-in">
+          <div class="store-img">
+            <img src="img/index/ph_toreren.webp" decoding="async" alt="トレレン秋葉原店" loading="lazy">
+          </div>
+          <div class="store-info">
+            <h3 class="store-name">ニンニン トレレン秋葉原店</h3>
+            <p class="store-addr">東京都千代田区外神田3-10-6 ホープビル5F</p>
+            <p class="store-station">末広町駅 徒歩3分・JR秋葉原駅 徒歩7分</p>
+            <a href="store-toreren-akihabara.html" class="store-link">トレレン秋葉原店の求人を見る <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div class="store-card holo-card store-card-hover tilt-card slide-left">
@@ -606,40 +624,7 @@
             <a href="store-ikebukuro.html" class="store-link">池袋店の求人を見る <span aria-hidden="true">→</span></a>
           </div>
         </div>
-        <div class="store-card holo-card store-card-hover tilt-card slide-left">
-          <div class="store-img">
-            <img src="img/index/ph_oosaka.webp" decoding="async" alt="ニンニン大阪日本橋店" loading="lazy">
-          </div>
-          <div class="store-info">
-            <h3 class="store-name">ニンニン 大阪日本橋店</h3>
-            <p class="store-addr">大阪府大阪市浪速区日本橋3-8-26 稲原ビル1階</p>
-            <p class="store-station">南海なんば駅 徒歩8分</p>
-            <a href="store-osaka-nipponbashi.html" class="store-link">大阪日本橋店の求人を見る <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <div class="store-card holo-card store-card-hover tilt-card slide-right">
-          <div class="store-img">
-            <img src="img/index/ph_nihonbashi2.webp" decoding="async" alt="ニンニン大阪日本橋2号店" loading="lazy">
-          </div>
-          <div class="store-info">
-            <h3 class="store-name">ニンニン 大阪日本橋2号店</h3>
-            <p class="store-addr">大阪府大阪市浪速区日本橋西1丁目2-25 St難波ビル2F</p>
-            <p class="store-station">南海なんば駅 徒歩10分</p>
-            <a href="store-osaka-nipponbashi-2.html" class="store-link">大阪日本橋2号店の求人を見る <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <div class="store-card holo-card store-card-hover tilt-card fade-in">
-          <div class="store-img">
-            <span class="store-badge store-badge--new">NEW</span>
-            <img src="img/index/ph_toreren.webp" decoding="async" alt="トレレン秋葉原店" loading="lazy">
-          </div>
-          <div class="store-info">
-            <h3 class="store-name">ニンニン トレレン秋葉原店</h3>
-            <p class="store-addr">東京都千代田区外神田3-10-6 ホープビル5F</p>
-            <p class="store-station">末広町駅 徒歩3分・JR秋葉原駅 徒歩7分</p>
-            <a href="store-toreren-akihabara.html" class="store-link">トレレン秋葉原店の求人を見る <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
+        <p class="store-area-head" id="stores-kanto">横浜・大宮<span>2店舗</span></p>
         <div class="store-card holo-card store-card-hover tilt-card fade-in">
           <div class="store-img">
             <img src="img/index/ph_yokohama.webp" decoding="async" alt="ニンニン横浜店" loading="lazy">
@@ -654,18 +639,6 @@
         <div class="store-card holo-card store-card-hover tilt-card fade-in">
           <div class="store-img">
             <span class="store-badge store-badge--new">NEW OPEN</span>
-            <img src="img/index/ph_okinawa.webp" decoding="async" alt="ニンニン沖縄店" loading="lazy">
-          </div>
-          <div class="store-info">
-            <h3 class="store-name">ニンニン 沖縄店</h3>
-            <p class="store-addr">沖縄県那覇市牧志1-4-43 新川ビル2階</p>
-            <p class="store-station">ゆいレール美栄橋駅 徒歩5分</p>
-            <a href="store-okinawa.html" class="store-link">沖縄店の求人を見る <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <div class="store-card holo-card store-card-hover tilt-card fade-in">
-          <div class="store-img">
-            <span class="store-badge store-badge--new">NEW OPEN</span>
             <img src="img/index/ph_omiya.webp" decoding="async" alt="ニンニン大宮店" loading="lazy">
           </div>
           <div class="store-info">
@@ -673,6 +646,18 @@
             <p class="store-addr">埼玉県さいたま市大宮区大門町1-10-3 陸田ビル3階</p>
             <p class="store-station">JR大宮駅 東口 徒歩5分以内</p>
             <a href="store-omiya.html" class="store-link">大宮店の求人を見る <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <p class="store-area-head" id="stores-osaka">大阪<span>3店舗＋OPEN予定2</span></p>
+        <div class="store-card holo-card store-card-hover tilt-card slide-left">
+          <div class="store-img">
+            <img src="img/index/ph_oosaka.webp" decoding="async" alt="ニンニン大阪日本橋店" loading="lazy">
+          </div>
+          <div class="store-info">
+            <h3 class="store-name">ニンニン 大阪日本橋店</h3>
+            <p class="store-addr">大阪府大阪市浪速区日本橋3-8-26 稲原ビル1階</p>
+            <p class="store-station">南海なんば駅 徒歩8分</p>
+            <a href="store-osaka-nipponbashi.html" class="store-link">大阪日本橋店の求人を見る <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div class="store-card holo-card store-card-hover tilt-card fade-in">
@@ -689,7 +674,7 @@
         </div>
         <div class="store-card holo-card store-card-hover tilt-card fade-in">
           <div class="store-img store-img--coming">
-            <span class="store-badge store-badge--new">11月OPEN</span>
+            <span class="store-badge store-badge--new">11月OPEN予定</span>
             <span class="store-coming-text font-num" aria-hidden="true">COMING SOON</span>
           </div>
           <div class="store-info">
@@ -699,6 +684,17 @@
             <a href="store-osaka-nipponbashi-2nd.html" class="store-link">2nd遊戯王専門店の求人を見る <span aria-hidden="true">→</span></a>
           </div>
         </div>
+        <div class="store-card holo-card store-card-hover tilt-card slide-right">
+          <div class="store-img">
+            <img src="img/index/ph_nihonbashi2.webp" decoding="async" alt="ニンニン大阪日本橋2号店" loading="lazy">
+          </div>
+          <div class="store-info">
+            <h3 class="store-name">ニンニン 大阪日本橋2号店</h3>
+            <p class="store-addr">大阪府大阪市浪速区日本橋西1丁目2-25 St難波ビル2F</p>
+            <p class="store-station">南海なんば駅 徒歩10分</p>
+            <a href="store-osaka-nipponbashi-2.html" class="store-link">大阪日本橋2号店の求人を見る <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
         <div class="store-card store-card--coming holo-card store-card-hover tilt-card slide-up">
           <div class="store-img store-img--coming">
             <span class="store-badge store-badge--soon">OPEN予定</span>
@@ -706,9 +702,22 @@
           </div>
           <div class="store-info">
             <h3 class="store-name">ニンニン 心斎橋店</h3>
-            <p class="store-addr">2026年 秋口 OPEN予定</p>
+            <p class="store-addr">OPEN予定</p>
             <p class="store-station">オープニングスタッフ募集予定</p>
             <a href="store-shinsaibashi.html" class="store-link">心斎橋店の求人を見る <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <p class="store-area-head" id="stores-okinawa">沖縄<span>1店舗</span></p>
+        <div class="store-card holo-card store-card-hover tilt-card fade-in">
+          <div class="store-img">
+            <span class="store-badge store-badge--new">NEW OPEN</span>
+            <img src="img/index/ph_okinawa.webp" decoding="async" alt="ニンニン沖縄店" loading="lazy">
+          </div>
+          <div class="store-info">
+            <h3 class="store-name">ニンニン 沖縄店</h3>
+            <p class="store-addr">沖縄県那覇市牧志1-4-43 新川ビル2階</p>
+            <p class="store-station">ゆいレール美栄橋駅 徒歩5分</p>
+            <a href="store-okinawa.html" class="store-link">沖縄店の求人を見る <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </div>
