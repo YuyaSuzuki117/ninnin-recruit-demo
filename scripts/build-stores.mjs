@@ -216,7 +216,7 @@ const page = (s) => {
   <meta name="description" content="${esc(desc)}">
   <meta name="robots" content="${s.comingSoon ? 'noindex, follow' : 'index, follow'}">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#0B1628">
+  <meta name="theme-color" content="#FFCB05">
   <link rel="canonical" href="https://nin-nin-pokeka.jp/recruit/store-${s.slug}.html">
   <link rel="icon" href="img/favicon.png">
 
@@ -266,7 +266,6 @@ ${bodyTop}
       <div class="flex items-center gap-4">
         <div class="w-1 h-10 bg-pika flex-shrink-0"></div>
         <div>
-          <p class="text-pika text-xs font-bold tracking-widest font-num mb-1">${s.area.toUpperCase()}</p>
           <h1 class="font-heading font-black text-2xl lg:text-3xl text-white tracking-wide">${s.comingSoon || s.opening ? `${full}のオープニングスタッフ求人` : `${full}のアルバイト・正社員求人`}</h1>
           <p class="subpage-hero__lead"><span class="whitespace-nowrap">大好きなポケモンカードに囲まれて働ける｜</span><span class="whitespace-nowrap">${s.access}</span></p>
         </div>
@@ -317,7 +316,6 @@ ${faqHtml}
   <section class="sec-cta">
     <div class="sec-cta-bg" aria-hidden="true"></div>
     <div class="max-w-[800px] mx-auto px-5 text-center relative z-10">
-      <p class="text-sm font-num tracking-widest text-white/60 mb-4">JOIN OUR TEAM</p>
       <h2 class="text-2xl lg:text-4xl font-heading font-black text-white mb-4 tracking-wide">${s.name}で、あなたの「好き」を<br>仕事にしよう。</h2>
       <p class="text-gray-400 text-xs mb-2">お電話でのお問い合わせ・ご応募</p>
       <a href="tel:03-4363-7710" class="cta-phone font-num">03-4363-7710</a>
@@ -385,7 +383,7 @@ const guidePage = ({ file, title, desc, h1, lead, crumb, tag, published, cta, bo
   <meta name="description" content="${esc(desc)}">
   <meta name="robots" content="index, follow">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#0B1628">
+  <meta name="theme-color" content="#FFCB05">
   <link rel="canonical" href="https://nin-nin-pokeka.jp/recruit/${file}">
   <link rel="icon" href="img/favicon.png">
 
@@ -435,7 +433,6 @@ ${bodyTop}
       <div class="flex items-center gap-4">
         <div class="w-1 h-10 bg-pika flex-shrink-0"></div>
         <div>
-          <p class="text-pika text-xs font-bold tracking-widest font-num mb-1">${tag}</p>
           <h1 class="font-heading font-black text-2xl lg:text-3xl text-white tracking-wide">${h1}</h1>
           <p class="subpage-hero__lead">${lead}</p>
         </div>
@@ -454,7 +451,6 @@ ${bodyTop}
   <section class="sec-cta">
     <div class="sec-cta-bg" aria-hidden="true"></div>
     <div class="max-w-[800px] mx-auto px-5 text-center relative z-10">
-      <p class="text-sm font-num tracking-widest text-white/60 mb-4">JOIN OUR TEAM</p>
       <h2 class="text-2xl lg:text-4xl font-heading font-black text-white mb-4 tracking-wide">ポケカが好きなら、<br>まずは話を聞きに来てください。</h2>
       <p class="text-gray-400 text-xs mb-2">お電話でのお問い合わせ・ご応募</p>
       <a href="tel:03-4363-7710" class="cta-phone font-num">03-4363-7710</a>
@@ -806,7 +802,7 @@ const jobPage = (s, kind) => {
   <meta name="description" content="${esc(desc)}">
   <meta name="robots" content="index, follow">
   <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#0B1628">
+  <meta name="theme-color" content="#FFCB05">
   <link rel="canonical" href="https://nin-nin-pokeka.jp/recruit/${file}">
   <link rel="icon" href="img/favicon.png">
 
@@ -856,7 +852,6 @@ ${bodyTop}
       <div class="flex items-center gap-4">
         <div class="w-1 h-10 bg-pika flex-shrink-0"></div>
         <div>
-          <p class="text-pika text-xs font-bold tracking-widest font-num mb-1">${s.area.toUpperCase()}</p>
           <h1 class="font-heading font-black text-2xl lg:text-3xl text-white tracking-wide">${h1}</h1>
           <p class="subpage-hero__lead">${k.base.title}｜${s.access}</p>
         </div>
@@ -933,7 +928,6 @@ ${bodyTop}
   <section class="sec-cta">
     <div class="sec-cta-bg" aria-hidden="true"></div>
     <div class="max-w-[800px] mx-auto px-5 text-center relative z-10">
-      <p class="text-sm font-num tracking-widest text-white/60 mb-4">JOIN OUR TEAM</p>
       <h2 class="text-2xl lg:text-4xl font-heading font-black text-white mb-4 tracking-wide">${s.name}で、あなたの「好き」を<br>仕事にしよう。</h2>
       <p class="text-gray-400 text-xs mb-2">お電話でのお問い合わせ・ご応募</p>
       <a href="tel:03-4363-7710" class="cta-phone font-num">03-4363-7710</a>

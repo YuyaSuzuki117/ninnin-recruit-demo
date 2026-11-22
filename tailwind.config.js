@@ -7,16 +7,16 @@ module.exports = {
       colors: {
         // pika.dark は文字・アイコン用（白/淡黄の背景でコントラスト 4.5:1 以上・2026-10-15 に #B8930A から変更）
         pika: { DEFAULT: '#FFCB05', dark: '#7A5F00', light: '#FFF7CC', '50': '#FFFDF0' },
-        navy: { DEFAULT: '#1B2A4A', deep: '#0B1628', light: '#2A3F6A' },
+        navy: { DEFAULT: '#2B2B2B', deep: '#1A1A1A', light: '#4A4A4A' },
         accent: '#E63946',
         body: '#1D1D1B',
         cream: '#FAF6EE',
-        cool: '#EEF2F7',
+        cool: '#F3F3EF',
       },
       fontFamily: {
         heading: ['Zen Kaku Gothic New', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', 'sans-serif'],
         body: ['Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Meiryo', 'sans-serif'],
-        num: ['Sora', 'sans-serif'],
+        num: ['Barlow Condensed', 'Arial Narrow', 'sans-serif'],
       },
     },
   },
