@@ -90,7 +90,7 @@ const page = (s) => {
     : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト時給1,400〜1,500円、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
   // X の投稿にリンクを貼ったときのカード画像: 店舗ごとの絵（tmp/ninnin-yokohama/ogp-store-render.mjs で描く）が無ければ共通の ogp.png
-  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261024` : `${SITE}img/ogp.png?v=20261015`
+  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127` : `${SITE}img/ogp.png?v=20261015`
   const loc = `&location=${encodeURIComponent(s.formValue)}`
   const breadcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE}` },
@@ -344,7 +344,24 @@ const genreSwap = (html, g) => {
   keep.forEach((k, i) => { out = out.split(`@@KEEP${i}@@`).join(k) })
   return out
 }
-for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), s.genre ? genreSwap(page(s), s.genre) : page(s))
+// アルバイト時給が共通（試用 1,400 → 本採用 1,500）と違う店は stores.json の partPay = [試用, 本採用]。その店のページの時給の数字だけ置き換える
+// （トレレン秋葉原店 = 1,300 → 1,400・2026-11-27 片山さん決定）
+const paySwap = (html, [trial, regular]) => {
+  const y = (n) => n.toLocaleString('en-US')
+  return html
+    .replaceAll('1,400〜1,500円', `${y(trial)}〜${y(regular)}円`)
+    .replaceAll('時給1,400円〜', `時給${y(trial)}円〜`)
+    .replaceAll('試用期間 1,400円 → 本採用 1,500円', `試用期間 ${y(trial)}円 → 本採用 ${y(regular)}円`)
+    .replaceAll('試用期間 時給1,400円（最短3ヶ月・最長1年で本採用 時給1,500円', `試用期間 時給${y(trial)}円（最短3ヶ月・最長1年で本採用 時給${y(regular)}円`)
+    .replaceAll('（試用期間1,400円）', `（試用期間${y(trial)}円）`)
+    .replace('"minValue": 1400,', `"minValue": ${trial},`)
+    .replace('"maxValue": 1500,', `"maxValue": ${regular},`)
+}
+const finish = (s, html) => {
+  const out = s.genre ? genreSwap(html, s.genre) : html
+  return s.partPay ? paySwap(out, s.partPay) : out
+}
+for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), finish(s, page(s)))
 console.log(`wrote ${stores.length} store pages`)
 
 // --- お仕事ガイド: 求職者が応募前に検索する疑問（仕事内容・知識・きつい・時給・学生・面接）に、募集要項と店長インタビューの事実だけで答える ---
@@ -779,7 +796,7 @@ const jobPage = (s, kind) => {
   const h1 = `${full}の${k.label}求人${opening}`
   const title = `${h1}｜カードショップの${k.descRole}｜${k.titlePay}`
   const desc = `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の${k.label}求人。${k.descCond}。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、${k.descRole}を募集中。`
-  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261024` : `${SITE}img/ogp.png?v=20261015`
+  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127` : `${SITE}img/ogp.png?v=20261015`
   const applyHref = `${k.apply}&location=${encodeURIComponent(s.formValue)}`
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full + ' ' + addr)}`
   const job = posting(k.base, s, file)
@@ -947,7 +964,7 @@ ${bodyBottom}
 }
 const jobStores = stores.filter((s) => !s.comingSoon)
 for (const s of jobStores) for (const kind of ['part', 'full']) {
-  writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), s.genre ? genreSwap(jobPage(s, kind), s.genre) : jobPage(s, kind))
+  writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), finish(s, jobPage(s, kind)))
 }
 console.log(`wrote ${jobStores.length * 2} job pages`)
 

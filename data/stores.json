@@ -52,6 +52,7 @@
     "access": "末広町駅 徒歩3分・JR秋葉原駅 徒歩7分",
     "photo": "img/index/ph_toreren.webp",
     "formValue": "トレレン秋葉原店",
+    "partPay": [1300, 1400],
     "note": "トレカのレンタルスペースを併設した店舗です。",
     "stations": "東京メトロ銀座線 末広町駅 徒歩3分／JR山手線・京浜東北線・総武線 秋葉原駅 徒歩7分（つくばエクスプレス秋葉原駅も利用可）",
     "x": "treren_akiba",
