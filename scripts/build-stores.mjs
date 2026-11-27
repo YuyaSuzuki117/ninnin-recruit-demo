@@ -53,12 +53,16 @@ const posting = (base, s, file) => ({
   ...base,
   title: base.title,
   ...(s.posted ? { datePosted: s.posted } : {}), // 求人サイトにその店の求人を載せた日（ひな形の日付より後に増えた店）
-  identifier: { ...base.identifier, value: `${base.identifier.value}-${s.slug}` },
+  identifier: { ...base.identifier, ...(s.employer ? { name: s.employer } : {}), value: `${base.identifier.value}-${s.slug}` },
+  // 雇用主が株式会社NINJA でない店（stores.json の employer・トレレン秋葉原店 = 合同会社ザデイマインド）は採用企業をその会社にする（NINJA のロゴ・URL は付けない）
+  ...(s.employer ? { hiringOrganization: { '@type': 'Organization', name: s.employer } } : {}),
   jobLocation: place(s),
   url: `${SITE}${file}`,
   applicationContact: { ...base.applicationContact, url: `${SITE}entry.html` },
-  description: `${base.description}<p>勤務地はニンニン ${s.name}（${s.access}）です。</p>`,
+  description: `${base.description}<p>勤務地はニンニン ${s.name}（${s.access}）です。</p>${s.employer ? `<p>${s.name}はニンニンのグループ店で、運営・雇用主は${s.employer}です（採用後の雇用契約は${s.employer}と結びます）。</p>` : ''}`,
 })
+// 雇用主の行（店舗ページ・求人票ページの店舗情報）
+const employerRow = (s) => s.employer ? `<dt>雇用主</dt><dd>${s.employer}<br><span class="text-sm text-gray-500">${s.name}はニンニンのグループ店で、${s.employer}が運営しています。採用後の雇用契約は${s.employer}と結びます。</span></dd>` : ''
 
 // 店舗の並びは stores.json の順（公式サイトの店舗一覧と同じエリア順）。group が変わる所にエリア名を 1 つ入れる
 const byArea = (row) => stores.map((s, i) => `${i === 0 || stores[i - 1].group !== s.group ? `<li class="store-nav__area">${s.group}</li>\n          ` : ''}${row(s)}`).join('\n          ')
@@ -92,7 +96,7 @@ const page = (s) => {
     : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト時給1,400〜1,500円、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
   // X の投稿にリンクを貼ったときのカード画像: 店舗ごとの絵（tmp/ninnin-yokohama/ogp-store-render.mjs で描く）が無ければ共通の ogp.png
-  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127` : `${SITE}img/ogp.png?v=20261015`
+  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127b` : `${SITE}img/ogp.png?v=20261015`
   const loc = `&location=${encodeURIComponent(s.formValue)}`
   const breadcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE}` },
@@ -163,7 +167,7 @@ const page = (s) => {
           <h2 id="store-info-title" class="font-heading font-bold text-2xl lg:text-3xl text-gray-900 mb-4">${s.area}のカードショップ「${full}」</h2>
           <p class="jp-text text-gray-700 leading-relaxed mb-5">${lead}</p>${quote}
           <dl class="store-dl">
-            <dt>店舗名</dt><dd>${full}</dd>
+            <dt>店舗名</dt><dd>${full}</dd>${employerRow(s)}
             ${addr ? `<dt>住所</dt><dd>${addr}${mapUrl ? `<br><a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="store-dl__map">Googleマップで見る</a>` : ''}</dd>` : ''}
             <dt>アクセス</dt><dd>${s.access}</dd>
             ${s.stations ? `<dt>周辺の駅</dt><dd>${s.stations}${s.stations.includes('徒歩') ? '<br><span class="text-xs text-gray-500">※徒歩時間はGoogleマップの徒歩ルートによる目安</span>' : ''}</dd>` : ''}
@@ -361,7 +365,9 @@ const paySwap = (html, [trial, regular]) => {
 }
 const finish = (s, html) => {
   const out = s.genre ? genreSwap(html, s.genre) : html
-  return s.partPay ? paySwap(out, s.partPay) : out
+  const paid = s.partPay ? paySwap(out, s.partPay) : out
+  // 雇用主が違う店は、応募ボタンのあるカードにも雇用主を出す（店舗情報の表まで読まない人向け）
+  return s.employer ? paid.replaceAll('<p class="job-pick__assure">', `<p class="job-pick__assure">雇用主：${s.employer}（${s.name}の運営会社）</p>\n          <p class="job-pick__assure">`) : paid
 }
 for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), finish(s, page(s)))
 console.log(`wrote ${stores.length} store pages`)
@@ -492,7 +498,7 @@ const jobGuideBody = `<div class="guide-summary">
         ${list([
     '<strong>仕事内容</strong>：カードの販売・接客、買取査定、在庫管理・値付け、対戦スペースやイベントの運営など。アルバイトはレジ・陳列・仕分けから始めて、慣れたら買取査定の補助へ進みます。',
     '<strong>知識</strong>：ポケカやトレカの知識は入社後の研修で学べます。大阪店ではスタッフの8割がトレカ未経験から始めています。',
-    '<strong>条件（ニンニンの場合）</strong>：アルバイトは時給1,400〜1,500円（トレレン秋葉原店のみ1,300〜1,400円）・週3日以上の通し勤務が基本。正社員は月給25万〜50万円。',
+    '<strong>条件（ニンニンの場合）</strong>：アルバイトは時給1,400〜1,500円（トレレン秋葉原店のみ1,300〜1,400円・雇用主は合同会社ザデイマインド）・週3日以上の通し勤務が基本。正社員は月給25万〜50万円。',
     '<strong>応募</strong>：履歴書は面接時でOK。応募から3営業日以内に担当者よりご連絡します。',
   ])}
       </div>
@@ -527,7 +533,7 @@ const jobGuideBody = `<div class="guide-summary">
       ${h2('pay', '時給・給料はどのくらい？')}
       <h3 class="font-bold text-gray-900 mt-6 mb-2">アルバイト</h3>
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）</dd>
+        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）。トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
         <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（基本は通し勤務・週3日以上）</dd>
         <dt>交通費</dt><dd>一部支給（上限あり）</dd>
         <dt>保険</dt><dd>労災保険（勤務日数・時間により社会保険加入あり）</dd>
@@ -733,7 +739,7 @@ const interviewGuideBody = `<div class="guide-summary">
       ${h2('conditions', '面接の前に確認しておきたい条件')}
       ${h3('アルバイト')}
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）</dd>
+        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）。トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
         <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（基本は通し勤務・週3日以上。店舗により時短勤務は応相談）</dd>
       </dl>
       ${h3('正社員')}
@@ -798,7 +804,7 @@ const jobPage = (s, kind) => {
   const h1 = `${full}の${k.label}求人${opening}`
   const title = `${h1}｜カードショップの${k.descRole}｜${k.titlePay}`
   const desc = `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の${k.label}求人。${k.descCond}。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、${k.descRole}を募集中。`
-  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127` : `${SITE}img/ogp.png?v=20261015`
+  const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127b` : `${SITE}img/ogp.png?v=20261015`
   const applyHref = `${k.apply}&location=${encodeURIComponent(s.formValue)}`
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full + ' ' + addr)}`
   const job = posting(k.base, s, file)
@@ -921,7 +927,7 @@ ${bodyTop}
       <p class="sec-label">STORE</p>
       <h2 id="job-place-title" class="font-heading font-bold text-2xl lg:text-3xl text-gray-900 mb-4">勤務地</h2>
       <dl class="store-dl">
-        <dt>店舗名</dt><dd>${full}</dd>
+        <dt>店舗名</dt><dd>${full}</dd>${employerRow(s)}
         <dt>住所</dt><dd>${addr}<br><a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="store-dl__map">Googleマップで見る</a></dd>
         <dt>アクセス</dt><dd>${s.access}</dd>
         ${s.stations ? `<dt>周辺の駅</dt><dd>${s.stations}${s.stations.includes('徒歩') ? '<br><span class="text-xs text-gray-500">※徒歩時間はGoogleマップの徒歩ルートによる目安</span>' : ''}</dd>` : ''}
