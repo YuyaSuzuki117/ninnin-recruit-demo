@@ -22,7 +22,9 @@ const headCommon = slice(jobs, '  <!-- Googleフォント -->', '  <!-- End X co
 const bodyTop = slice(jobs, '<body class="font-body text-body">', '  </header>')
 const bodyBottom = slice(jobs, '  <footer class="site-footer">', '</html>')
 const tableFull = slice(slice(jobs, '<section id="full-time"', '</section>'), '<table class="job-table">', '</table>')
+// 店舗・求人票ページはその店の時給だけを出す → jobs.html の「※○○店のみ時給…」の注記（pay-note-store）は外す
 const tablePart = slice(slice(jobs, '<section id="part-time"', '</section>'), '<table class="job-table">', '</table>')
+  .replace(/\s*<br><span class="[^"]*pay-note-store[^"]*">[\s\S]*?<\/span>/g, '')
 // JobPosting のひな形（給与・勤務時間・説明文）。Google は「1 ページ 1 求人」のページにしか JobPosting を認めないので、
 // 2 求人を並べる jobs.html と店舗ページには付けず、求人票ページ job-<slug>-<part|full>.html にだけ出す（下の jobPage）
 const { full: jobFull, part: jobPart } = JSON.parse(read('data/job-postings.json'))
@@ -490,7 +492,7 @@ const jobGuideBody = `<div class="guide-summary">
         ${list([
     '<strong>仕事内容</strong>：カードの販売・接客、買取査定、在庫管理・値付け、対戦スペースやイベントの運営など。アルバイトはレジ・陳列・仕分けから始めて、慣れたら買取査定の補助へ進みます。',
     '<strong>知識</strong>：ポケカやトレカの知識は入社後の研修で学べます。大阪店ではスタッフの8割がトレカ未経験から始めています。',
-    '<strong>条件（ニンニンの場合）</strong>：アルバイトは時給1,400〜1,500円・週3日以上の通し勤務が基本。正社員は月給25万〜50万円。',
+    '<strong>条件（ニンニンの場合）</strong>：アルバイトは時給1,400〜1,500円（トレレン秋葉原店のみ1,300〜1,400円）・週3日以上の通し勤務が基本。正社員は月給25万〜50万円。',
     '<strong>応募</strong>：履歴書は面接時でOK。応募から3営業日以内に担当者よりご連絡します。',
   ])}
       </div>
@@ -525,7 +527,7 @@ const jobGuideBody = `<div class="guide-summary">
       ${h2('pay', '時給・給料はどのくらい？')}
       <h3 class="font-bold text-gray-900 mt-6 mb-2">アルバイト</h3>
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）</dd>
+        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）</dd>
         <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（基本は通し勤務・週3日以上）</dd>
         <dt>交通費</dt><dd>一部支給（上限あり）</dd>
         <dt>保険</dt><dd>労災保険（勤務日数・時間により社会保険加入あり）</dd>
@@ -731,7 +733,7 @@ const interviewGuideBody = `<div class="guide-summary">
       ${h2('conditions', '面接の前に確認しておきたい条件')}
       ${h3('アルバイト')}
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）</dd>
+        <dt>時給</dt><dd>1,400〜1,500円（試用期間は時給1,400円。最短3ヶ月・最長1年で本採用の時給1,500円に自動更新）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）</dd>
         <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（基本は通し勤務・週3日以上。店舗により時短勤務は応相談）</dd>
       </dl>
       ${h3('正社員')}
