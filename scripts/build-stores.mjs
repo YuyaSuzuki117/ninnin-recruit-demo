@@ -367,7 +367,10 @@ const finish = (s, html) => {
   const out = s.genre ? genreSwap(html, s.genre) : html
   const paid = s.partPay ? paySwap(out, s.partPay) : out
   // 雇用主が違う店は、応募ボタンのあるカードにも雇用主を出す（店舗情報の表まで読まない人向け）
-  return s.employer ? paid.replaceAll('<p class="job-pick__assure">', `<p class="job-pick__assure">雇用主：${s.employer}（${s.name}の運営会社）</p>\n          <p class="job-pick__assure">`) : paid
+  const emp = s.employer ? paid.replaceAll('<p class="job-pick__assure">', `<p class="job-pick__assure">雇用主：${s.employer}（${s.name}の運営会社）</p>\n          <p class="job-pick__assure">`) : paid
+  // 仕事の中身が共通のひな形と違う店（トレレン秋葉原店 = レンタルショーケース店・買取査定やスリーブ入れは無い）は stores.json の swap = [[元, 先], …] で文言を差し替える。
+  // jobs.html・job-postings.json のひな形の文言を変えたら、swap の「元」も合わせる（合わないと差し替えが黙って外れる）
+  return (s.swap || []).reduce((h, [from, to]) => h.replaceAll(from, to), emp)
 }
 for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), finish(s, page(s)))
 console.log(`wrote ${stores.length} store pages`)
