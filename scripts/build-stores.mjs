@@ -585,7 +585,7 @@ const storesBlock = `<nav aria-label="店舗別求人">
 const flowList = list([
   '<strong>1. エントリー</strong>：Webの<a href="entry.html" class="store-dl__map">応募フォーム</a>か、採用ダイヤル（<a href="tel:03-4363-7710" class="font-num">03-4363-7710</a>・年中無休 13:00〜20:00）から応募します。履歴書は応募時には不要です。',
   '<strong>2. 担当者よりご連絡</strong>：応募内容を確認し、3営業日以内に担当者からご連絡します。',
-  '<strong>3. 面接</strong>：店舗で面接を行います。服装はカジュアルでOK。履歴書はこの日にご持参ください。',
+  '<strong>3. 面接</strong>：店舗で対面の面接を行います（15分ほど）。服装はカジュアルでOK。写真付きの履歴書をこの日にご持参ください。',
   '<strong>4. 内定・入社</strong>：入社日を調整し、研修からスタートします。エントリーから入社までは最短2週間です。',
 ])
 
@@ -802,7 +802,7 @@ const jobPage = (s, kind) => {
   const addr = `${s.pref}${s.city}${s.street}`
   const opening = s.opening ? '（オープニングスタッフ）' : ''
   const h1 = `${full}の${k.label}求人${opening}`
-  const title = `${h1}｜カードショップの${k.descRole}｜${k.titlePay}`
+  const title = `${h1}｜${k.titlePay}｜ポケカ・トレカのカードショップ｜${s.access.split('・')[0]}` // 検索語（ポケカ・トレカ・駅名）を title に。店舗ページと同じ並び
   const desc = `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の${k.label}求人。${k.descCond}。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、${k.descRole}を募集中。`
   const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127b` : `${SITE}img/ogp.png?v=20261015`
   const applyHref = `${k.apply}&location=${encodeURIComponent(s.formValue)}`
