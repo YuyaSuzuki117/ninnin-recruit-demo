@@ -125,7 +125,7 @@ const page = (s) => {
           <p class="job-pick__pay font-num">時給1,400〜1,500円</p>
           <p class="job-pick__step">試用期間 1,400円 → 本採用 1,500円（試用期間は3ヶ月〜）</p>
           <p class="job-pick__cond">平日 12:45〜20:15／土日祝 10:45〜20:15</p>
-          <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">高校生不可・学生は応相談・店舗により時短応相談</span></p>
+          <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">未経験OK・学生は応相談・店舗により時短応相談（高校生不可）</span></p>
           <div class="job-pick__actions">
             <a class="btn-primary job-pick__btn" data-cta="store-parttime" href="${typeParam.part}${loc}">${s.name}に応募する</a>
             <a class="job-pick__more" href="#part-time">詳細を見る ↓</a>
@@ -363,6 +363,14 @@ const paySwap = (html, [trial, regular]) => {
     .replace('"minValue": 1400,', `"minValue": ${trial},`)
     .replace('"maxValue": 1500,', `"maxValue": ${regular},`)
 }
+// 追従ボタンは共通のひな形（entry.html へ・店も雇用形態も渡らない）→ 店舗/求人票ページでは行き先と文言をそのページのものに
+const floatCta = (html, href, label) => html.replace('<a href="entry.html" class="floating-cta-btn cta-shimmer" data-cta="floating">今すぐ応募する</a>', `<a href="${href}" class="floating-cta-btn cta-shimmer" data-cta="floating">${label}</a>`)
+// 求人票の仕事内容: 1 段落の長文を、文ごとの段落と「主なお仕事」の箇条書きに開く（文言は JobPosting の description と同じ・swap の後に掛ける）
+const introList = (html) => html.replace(/<p class="job-intro">([\s\S]*?)<\/p>/, (_, t) => t.split('。').filter(Boolean).map((sen) => {
+  const m = sen.match(/^(主なお仕事は|具体的には)、(.+?)(などです)?$/)
+  return m ? `<p class="jp-text text-gray-700 leading-relaxed mb-2">主なお仕事</p>\n      <ul class="guide-list job-intro-list">${m[2].split('、').map((i) => `<li>${i}</li>`).join('')}</ul>`
+    : `<p class="jp-text text-gray-700 leading-relaxed mb-3">${sen}。</p>`
+}).join('\n      '))
 const finish = (s, html) => {
   const out = s.genre ? genreSwap(html, s.genre) : html
   const paid = s.partPay ? paySwap(out, s.partPay) : out
@@ -370,9 +378,9 @@ const finish = (s, html) => {
   const emp = s.employer ? paid.replaceAll('<p class="job-pick__assure">', `<p class="job-pick__assure">雇用主：${s.employer}（${s.name}の運営会社）</p>\n          <p class="job-pick__assure">`) : paid
   // 仕事の中身が共通のひな形と違う店（トレレン秋葉原店 = レンタルショーケース店・買取査定やスリーブ入れは無い）は stores.json の swap = [[元, 先], …] で文言を差し替える。
   // jobs.html・job-postings.json のひな形の文言を変えたら、swap の「元」も合わせる（合わないと差し替えが黙って外れる）
-  return (s.swap || []).reduce((h, [from, to]) => h.replaceAll(from, to), emp)
+  return introList((s.swap || []).reduce((h, [from, to]) => h.replaceAll(from, to), emp))
 }
-for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), finish(s, page(s)))
+for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), s.comingSoon ? finish(s, page(s)) : floatCta(finish(s, page(s)), `entry.html?location=${encodeURIComponent(s.formValue)}`, 'この店舗に応募する'))
 console.log(`wrote ${stores.length} store pages`)
 
 // --- お仕事ガイド: 求職者が応募前に検索する疑問（仕事内容・知識・きつい・時給・学生・面接）に、募集要項と店長インタビューの事実だけで答える ---
@@ -384,6 +392,13 @@ const h2 = (id, text) => `<h2 id="${id}" class="font-heading font-bold text-xl l
 const h3 = (text) => `<h3 class="font-bold text-gray-900 mt-6 mb-2">${text}</h3>`
 const glink = (href, text) => `<a href="${href}" class="store-dl__map">${text}</a>`
 const storeItems = byArea((o) => `<li><a href="store-${o.slug}.html">${o.name}${o.comingSoon ? '（OPEN予定）' : `（${o.access}）`}</a></li>`)
+// ガイドから求人票（JobPosting のあるページ）へ直に入れるリンク。店舗ページへのリンクと文言が重ならないよう雇用形態を入れる
+const jobLinks = (kind, label) => `<p class="mt-6 mb-3 font-bold text-gray-900">店舗ごとの${label}求人票</p>
+      <nav aria-label="店舗別の${label}求人票">
+        <ul class="store-nav">
+          ${byArea((o) => o.comingSoon ? '' : `<li><a href="job-${o.slug}-${kind}.html">${o.name}の${label}求人</a></li>`)}
+        </ul>
+      </nav>`
 const guideNote = `<p class="text-xs text-gray-500 mt-3">株式会社NINJA（ポケモンカード専門店ニンニン）採用チームが、募集要項と店長インタビューをもとに作成しました。最終更新 ${updated}</p>
       <p class="mt-5"><a class="btn-primary" data-cta="guide-top" href="jobs.html">ニンニンの募集要項を見る</a></p>`
 const related = (items) => `${h2('related', 'あわせて読む')}
@@ -578,6 +593,7 @@ const jobGuideBody = `<div class="guide-summary">
           ${storeItems}
         </ul>
       </nav>
+      ${jobLinks('part', 'アルバイト')}
 `
 
 const storesBlock = `<nav aria-label="店舗別求人">
@@ -671,6 +687,7 @@ const fullGuideBody = `<div class="guide-summary">
       ${h2('stores', '正社員を募集している店舗')}
       <p class="mb-4">東京（秋葉原・中野・池袋）・横浜・大宮・大阪（日本橋）・沖縄の全国11拠点のいずれかに配属となります。勤務地は面接でご希望をお伺いし、自宅から通いやすい店舗への配属を基本としています。</p>
       ${storesBlock}
+      ${jobLinks('full', '正社員')}
 
       ${related([
     [GUIDE, 'カードショップのバイトってどんな仕事？（仕事内容・知識・大変なところ・時給）'],
@@ -755,6 +772,7 @@ const interviewGuideBody = `<div class="guide-summary">
       ${h2('stores', '面接を受けられる店舗')}
       <p class="mb-4">面接は店舗で行います。東京（秋葉原・中野・池袋）・横浜・大宮・大阪（日本橋）・沖縄の全国11拠点で募集しています。</p>
       ${storesBlock}
+      ${jobLinks('part', 'アルバイト')}
 
       ${related([
     [GUIDE, 'カードショップのバイトってどんな仕事？（仕事内容・知識・大変なところ・時給）'],
@@ -768,7 +786,7 @@ const guides = [
   { file: GUIDE, published: '2026-10-28', cta: 'guide-bottom', tag: 'JOB GUIDE', crumb: 'お仕事ガイド', body: jobGuideBody,
     title: 'カードショップのバイトはきつい？仕事内容・知識・時給をポケカ専門店が解説｜ニンニン採用',
     desc: 'カードショップ（トレカショップ）のバイトの仕事内容、ポケカの知識は必要か、大変なところ、時給・給料、高校生や大学生は働けるか、面接で聞かれることを、全国11拠点のポケカ専門店ニンニンの募集条件と店長の声をもとにまとめました。',
-    h1: 'カードショップのバイトってどんな仕事？', lead: '仕事内容・知識・大変なところ・時給・面接をポケカ専門店ニンニンが解説' },
+    h1: 'カードショップのバイトはきつい？仕事内容・時給・面接', lead: '仕事内容・知識・大変なところ・時給・面接をポケカ専門店ニンニンが解説' },
   { file: GUIDE_FULL, published: '2026-11-12', cta: 'guide-full-bottom', tag: 'FULL-TIME GUIDE', crumb: '正社員ガイド', body: fullGuideBody,
     title: 'カードショップの正社員はきつい？仕事内容・給料・休日をポケカ専門店が解説｜ニンニン採用',
     desc: 'カードショップ（トレカショップ）の正社員の仕事内容、きついと言われる点、月給・賞与・年収の考え方、勤務時間と休日、未経験やアルバイトから正社員になれるかを、全国11拠点のポケカ専門店ニンニンの募集条件と店長の声をもとにまとめました。',
@@ -789,12 +807,12 @@ const jobKinds = {
     card: `<p class="job-pick__pay font-num">時給1,400〜1,500円</p>
           <p class="job-pick__step">試用期間 1,400円 → 本採用 1,500円（試用期間は3ヶ月〜）</p>
           <p class="job-pick__cond">平日 12:45〜20:15／土日祝 10:45〜20:15</p>
-          <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">高校生不可・学生は応相談・店舗により時短応相談</span></p>`,
+          <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">未経験OK・学生は応相談・店舗により時短応相談（高校生不可）</span></p>`,
     perks: ['研修制度', '制服貸与', '正社員登用あり', '交通費一部支給（上限あり）'] },
   full: { base: jobFull, label: '正社員', tag: 'FULL-TIME', tagMod: 'navy', table: tableFull, apply: typeParam.full, other: 'part', otherLabel: 'アルバイト',
     titlePay: '月給25万円〜50万円', descCond: '月給25万円〜50万円、賞与年2回・昇給年1回・社会保険完備', descRole: '販売・買取スタッフ',
     card: `<p class="job-pick__pay font-num">月給25万円〜50万円</p>
-          <p class="job-pick__cond">10:00〜20:00（実働8時間）</p>`,
+          <p class="job-pick__cond">10:00〜20:00（実働8時間）<span class="job-pick__note">未経験者歓迎・ポケカの知識は入社後の研修で</span></p>`,
     perks: ['社会保険完備', '賞与年2回', '昇給年1回', '研修制度'] },
 }
 const jobPage = (s, kind) => {
@@ -910,7 +928,7 @@ ${bodyTop}
     <div class="max-w-[800px] mx-auto px-4 lg:px-6">
       <p class="sec-label">${k.tag}</p>
       <h2 id="job-work-title" class="font-heading font-bold text-2xl lg:text-3xl text-gray-900 mb-4">仕事内容</h2>
-      <p class="jp-text text-gray-700 leading-relaxed mb-5">${intro}</p>
+      <p class="job-intro">${intro}</p>
       <p class="jp-text text-gray-700 leading-relaxed">勤務地は${full}（${s.access}）です。${s.note || ''}</p>
     </div>
   </section>
@@ -921,7 +939,7 @@ ${bodyTop}
       <div class="table-scroll-wrapper">
         ${k.table}
       </div>
-      <p class="mt-5"><a class="btn-primary" data-cta="job-${kind}-mid" href="${applyHref}">${k.label}に応募する</a></p>
+      <p class="mt-5"><a class="btn-primary" data-cta="job-${kind}-mid" href="${applyHref}">${s.name}の${k.label}に応募する</a></p>
     </div>
   </section>
 
@@ -938,7 +956,9 @@ ${bodyTop}
         <dt>募集状況</dt><dd>募集中（${updated} 更新）</dd>
         <dt>採用ダイヤル</dt><dd><a href="tel:03-4363-7710" class="font-num">03-4363-7710</a>（年中無休 13:00〜20:00）</dd>
       </dl>
+      ${s.photo ? `<div class="store-card store-card--page mt-5"><div class="store-img"><img src="${s.photo}" alt="${full}の店内" decoding="async" loading="lazy"></div></div>` : ''}
       <p class="mt-4 text-sm"><a href="store-${s.slug}.html" class="store-dl__map">${s.name}の店舗紹介を見る →</a></p>
+      <p class="mt-2 text-sm"><a href="interview.html" class="store-dl__map">店長インタビューを読む →</a></p>
     </div>
   </section>
 
@@ -961,7 +981,7 @@ ${bodyTop}
       <a href="tel:03-4363-7710" class="cta-phone font-num">03-4363-7710</a>
       <p class="text-gray-500 text-xs mb-8">年中無休 / 受付時間 13:00〜20:00</p>
       <a href="${applyHref}" class="btn-cta-large magnetic-btn cta-shimmer" data-cta="job-${kind}-bottom">
-        応募フォームへ進む
+        ${s.name}の${k.label}に応募する
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
       </a>
       <p class="text-gray-500 text-xs mt-6">ポケモンカードが好きな方、未経験の方も歓迎いたします。</p>
@@ -975,7 +995,7 @@ ${bodyBottom}
 }
 const jobStores = stores.filter((s) => !s.comingSoon)
 for (const s of jobStores) for (const kind of ['part', 'full']) {
-  writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), finish(s, jobPage(s, kind)))
+  writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), floatCta(finish(s, jobPage(s, kind)), `${jobKinds[kind].apply}&location=${encodeURIComponent(s.formValue)}`, 'この求人に応募する'))
 }
 console.log(`wrote ${jobStores.length * 2} job pages`)
 

@@ -410,7 +410,8 @@ function initFloatingCTA() {
       const r = seen.get(s[0]) || 0;
       if (r > 0 && (!best || r > best[0])) best = [r, s[1]];
     });
-    btn.setAttribute('href', best ? baseHref.split('?')[0] + best[1] : baseHref);
+    // 店舗ページの追従ボタンは ?location= を持つ → 消さずに type を足す
+    btn.setAttribute('href', best ? (baseHref.includes('?') ? baseHref + '&' + best[1].slice(1) : baseHref + best[1]) : baseHref);
   }, { threshold: [0, 0.1, 0.25, 0.5, 0.75] });
   sections.forEach((s) => typeIo.observe(s[0]));
 }

@@ -36,7 +36,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Barlow+Condensed:wght@600;700&display=swap"></noscript>
 
   <!-- カスタムCSS -->
-  <link rel="stylesheet" href="css/custom.css?v=20261123b">
+  <link rel="stylesheet" href="css/custom.css?v=20261209a">
   <link rel="stylesheet" href="css/tailwind.css?v=20261123b">
 
   <!-- Microsoft Clarity（ヒートマップ・行動記録）— ▼ "CLARITY_PROJECT_ID" を実プロジェクトIDに置換すると有効化 -->
@@ -294,7 +294,7 @@
                   <label for="furigana" class="form-label">
                     ふりがな<span class="required">必須</span>
                   </label>
-                  <input type="text" id="furigana" name="furigana" class="form-input" placeholder="例：やまだ たろう" required aria-required="true" aria-describedby="furigana-error">
+                  <input type="text" id="furigana" name="furigana" class="form-input" placeholder="例：やまだ たろう" autocomplete="off" required aria-required="true" aria-describedby="furigana-error">
                   <p id="furigana-error" class="form-error" role="alert" hidden></p>
                 </div>
 
@@ -303,7 +303,7 @@
                   <label for="email" class="form-label">
                     メールアドレス<span class="required">必須</span>
                   </label>
-                  <input type="email" id="email" name="email" class="form-input" placeholder="例：example@mail.com" required aria-required="true" aria-describedby="email-error" autocomplete="email">
+                  <input type="email" id="email" name="email" class="form-input" placeholder="例：example@mail.com" required aria-required="true" aria-describedby="email-error" autocomplete="email" autocapitalize="none" spellcheck="false">
                   <p id="email-error" class="form-error" role="alert" hidden></p>
                 </div>
 
@@ -358,7 +358,7 @@
                     <option value="" disabled selected>選択してください</option>
                     <optgroup label="大阪">
                       <option value="大阪日本橋店">大阪日本橋店</option>
-                      <option value="大阪日本橋1.5号店">大阪日本橋1.5号店（2026年10月NEW OPEN）</option>
+                      <option value="大阪日本橋1.5号店">大阪日本橋1.5号店</option>
                       <option value="2nd遊戯王専門店">2nd遊戯王専門店（OPEN予定・オープニングスタッフ）</option>
                       <option value="大阪日本橋2号店">大阪日本橋2号店</option>
                     </optgroup>
@@ -371,10 +371,10 @@
                     </optgroup>
                     <optgroup label="神奈川・埼玉">
                       <option value="横浜店">横浜店</option>
-                      <option value="大宮店（2026年夏〜秋OPEN予定）">大宮店（2026年9月NEW OPEN）</option>
+                      <option value="大宮店（2026年夏〜秋OPEN予定）">大宮店</option>
                     </optgroup>
                     <optgroup label="沖縄">
-                      <option value="沖縄店（2026年夏〜秋OPEN予定）">沖縄店（2026年9月NEW OPEN）</option>
+                      <option value="沖縄店（2026年夏〜秋OPEN予定）">沖縄店</option>
                     </optgroup>
                     <optgroup label="OPEN予定（オープニングスタッフ）">
                       <option value="心斎橋店（2026年秋口OPEN予定）">心斎橋店（OPEN予定）</option>
@@ -603,6 +603,6 @@
   </div>
 
   <!-- JavaScript -->
-  <script src="js/main.js?v=20261121a"></script>
+  <script src="js/main.js?v=20261209a"></script>
 </body>
 </html>
