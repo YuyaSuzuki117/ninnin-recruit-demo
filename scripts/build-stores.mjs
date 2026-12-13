@@ -524,8 +524,7 @@ ${bodyTop}
   <article class="py-10 lg:py-14 bg-white">
     <div class="max-w-[800px] mx-auto px-4 lg:px-6 jp-text text-gray-700 leading-relaxed">
 
-      ${finder(file === GUIDE_FULL ? "full" : "part")}
-      ${body}
+      ${body.replace(guideNote, () => guideNote + "\n\n      " + finder(file === GUIDE_FULL ? "full" : "part"))}
     </div>
   </article>
 
@@ -744,8 +743,8 @@ const interviewGuideBody = `<div class="guide-summary">
         ${list([
     '<strong>聞かれること</strong>：志望動機、これまでのご経験、ポケモンカードとの関わりやお気に入りのカード・デッキ。',
     '<strong>知識</strong>：詳しくなくても大丈夫です。カードの知識は入社後の研修で学べます。',
-    '<strong>服装・持ち物</strong>：服装はカジュアルでOK。履歴書は応募時には不要で、面接の日に持参します。',
-    '<strong>流れ</strong>：応募 → 3営業日以内に担当者からご連絡 → 店舗で面接 → 内定・入社。エントリーから入社までは最短2週間です。',
+    '<strong>服装・持ち物</strong>：服装はカジュアルでOK。写真付きの履歴書を面接の日に持参します（応募時は不要）。',
+    '<strong>流れ</strong>：応募 → 3営業日以内に担当者からご連絡 → 店舗で対面の面接（15分ほど） → 内定・入社。エントリーから入社までは最短2週間です。',
   ])}
       </div>
       ${guideNote}
