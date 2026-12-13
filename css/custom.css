@@ -3917,3 +3917,120 @@ a.btn-primary:hover, a.btn-primary-lg:hover, a.btn-cta-large:hover, button.btn-p
   transform: translateY(2px);
   box-shadow: 0 2px 0 rgba(0,0,0,0.22);
 }
+
+
+/* ========== 勤務地から探す ========== */
+.finder { text-align: left; background: #fff; color: var(--body); padding: 20px; border: 2px solid var(--body); border-radius: 10px; box-shadow: 0 4px 0 var(--body); scroll-margin-top: 112px; }
+.finder [hidden], .finder[hidden], .entry-selected[hidden] { display: none; }
+.finder-title { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; font-size: 17px; font-weight: 800; line-height: 1.4; }
+.finder button { font: inherit; min-height: 44px; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 5px; }
+.finder button:focus-visible, .finder a:focus-visible, .finder li:focus-within, .entry-extra summary:focus-visible { outline: 3px solid #1860b7; outline-offset: 2px; }
+.finder-roles, .finder-areas { display: grid; gap: 6px; }
+.finder-roles { grid-template-columns: 1fr 1fr; background: #f0f0eb; padding: 4px; border-radius: 7px; }
+.finder-roles [aria-pressed=true] { background: var(--navy-deep); color: #fff; }
+.finder-roles [aria-pressed=true]::before { content: "✓"; color: var(--pika); margin-right: 6px; }
+.finder-areas { grid-template-columns: repeat(5,minmax(0,1fr)); margin-top: 12px; }
+.finder-areas button { background: #fff; border: 1px solid #9b9b94; }
+.finder-areas [aria-expanded=true] { background: var(--pika); border-color: var(--body); box-shadow: inset 0 0 0 1px var(--body); }
+.finder-status:not(:empty) { margin: 16px 0 6px; font-size: 13px; font-weight: 700; }
+.finder #finder-results { margin: 0; padding: 0; list-style: none; }
+.finder li { position: relative; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--border); padding: 12px 20px 12px 0; font-size: 16px; line-height: 1.5; }
+.finder li::after { content: ""; position: absolute; top: calc(50% - 5px); right: 5px; width: 10px; height: 10px; border: solid var(--body); border-width: 2px 2px 0 0; transform: rotate(45deg); pointer-events: none; }
+.finder img, .finder-opening { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 5px; }
+.finder-opening { display: grid; place-content: center; text-align: center; background: var(--pika-light); font: bold 13px/1.25 var(--font-body); }
+.finder li small { display: block; font-size: 12px; color: #555; margin: 2px 0; }
+.finder li a { display: block; color: #9b3000; font-size: 13px; font-weight: 700; text-decoration: none; }
+.finder li a::after { position: absolute; content: ""; inset: 0; }
+.finder-return { margin-top: 24px; }
+.finder-inline, .finder-return a, .entry-selected a { color: var(--body); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover:hover) {
+  .finder-areas button:hover, .finder li:hover { background: var(--pika-light); }
+  .finder-roles [aria-pressed=false]:hover { background: #fff; }
+}
+.kv-copy .finder { margin-top: 22px; max-width: 540px; }
+.kv-inner { align-items: start; }
+.kv-copy .kv-actions { margin-top: 22px; }
+article .finder { margin: 0 0 26px; box-shadow: none; border: 1px solid var(--border); border-left: 5px solid var(--pika); border-radius: 4px; }
+article .finder-roles, article .finder-areas { max-width: 100%; }
+@media (min-width:1024px) {
+  .kv { padding-top: 174px; padding-bottom: 64px; }
+  .kv-board-wrap { margin-top: 66px; }
+  .kv-title { font-size: clamp(45px,4.3vw,62px); }
+  .kv-chara { width: 151px; top: -115px; }
+}
+@media (max-width:1023px) {
+  .kv { padding-top: 94px; }
+  .kv-inner { grid-template-columns: minmax(0,1fr); }
+  .kv-board-wrap { margin-top: 30px; position: static; }
+  .kv-title { font-size: clamp(23px,7.3vw,53px); }
+  .kv-chara { width: min(24vw,170px); right: -10px; top: -4px; }
+  .kv-lead { line-height: 1.7; font-size: 14px; margin-top: 12px; }
+  .kv-copy .finder { margin-top: 18px; max-width: none; }
+  .kv-copy .kv-actions { gap: 10px 16px; margin-top: 18px; }
+  .kv-copy .kv-apply { min-height: 48px; padding: 0 24px; font-size: 15px; }
+  .kv-copy .kv-more { font-size: 14px; }
+}
+@media (max-width:600px) {
+  .finder { padding: 14px; scroll-margin-top: 78px; }
+  .finder-title { font-size: 16px; margin-bottom: 10px; }
+  .finder button { font-size: 14px; }
+  .finder-areas { margin-top: 10px; }
+  .finder li { gap: 9px; font-size: 15px; padding-right: 14px; }
+  .finder img, .finder-opening { width: 48px; height: 48px; }
+  .finder li a { font-size: 12px; }
+}
+@media (max-width:360px) {
+  .finder { padding: 10px; }
+  .finder-areas { gap: 4px; }
+  .finder button { font-size: 13px; }
+  .kv-copy .kv-apply { padding: 0 16px; }
+  .kv-lead { font-size: 13px; }
+}
+
+/* ========== 求人票と応募フォーム ========== */
+.shop-highlight { margin: 12px 0; padding: 8px 12px; background: var(--pika-50); border-left: 3px solid var(--pika); font-size: 13px; line-height: 1.6; }
+.job-pick .job-pick__actions .job-pick__btn { text-align: center; text-wrap: balance; padding-inline: 10px; gap: 0; flex-wrap: wrap; min-width: 0; }
+.job-pick__btn span { max-width: 100%; }
+@media (max-width: 360px) {
+  .header-recruit-badge { padding: 3px 5px; font-size: 10px; }
+  .job-pick .job-pick__actions { gap: 5px; }
+  .job-pick .job-pick__btn { font-size: 14px; }
+}
+.entry-selected { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; padding: 14px; background: var(--pika-light); border-left: 4px solid var(--pika); font-size: 15px; }
+.entry-selected a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.entry-conditions { margin-top: 10px; color: var(--body); line-height: 1.7; font-size: 13px; }
+.entry-extra { padding: 0 14px; background: #fafaf7; border: 1px solid var(--border); border-radius: 6px; }
+.entry-extra summary { cursor: pointer; font-size: 15px; font-weight: 700; padding: 16px 0; }
+.entry-extra summary span { display: inline-block; padding: 2px 6px; border: 1px solid #777; color: #444; font-size: 12px; font-weight: 500; }
+.entry-extra .entry-field { padding-bottom: 14px; }
+.form-submit-result { border-left: 4px solid #b91c1c; margin-top: 16px; padding: 16px; color: #821313; background: #fff2f1; }
+.form-submit-result a { display: block; padding-top: 10px; font-weight: 700; text-decoration: underline; }
+.entry-submit-btn:disabled { cursor: wait; opacity: .65; }
+@media (max-width:767px) {
+  .page-entry .entry-assure-mobile, .page-entry .entry-step-indicator { display: none; }
+  .page-entry #entry-form { padding: 18px 15px; }
+  .page-entry #entry-form .entry-field { margin-bottom: 16px; }
+  .page-entry #entry-form .form-group { margin-bottom: 24px; }
+  .page-entry .entry-reassurance { margin-bottom: 18px; }
+  .page-entry .entry-extra summary { font-size: 14px; }
+}
+
+/* 本採用の時給と試用期間 */
+.pay-label { display: inline-block; margin-left: 8px; font: 600 12px/1.5 var(--font-body); color: #555; vertical-align: middle; }
+.pay-regular, .pay-other { display: block; color: var(--body); font-weight: 800; line-height: 1.5; }
+.pay-regular { font-size: 17px; }
+.pay-other { margin-top: 8px; font-size: 15px; }
+.spec-row dd .pay-other { font-size: 13px; }
+.job-pick__pay:has(.pay-label) { font-size: clamp(25px, 3vw, 30px); }
+.pay-trial, .job-pick .job-pick__step {
+  display: block;
+  margin: 3px 0 5px;
+  font: 400 12px/1.55 var(--font-body);
+  color: #555;
+}
+.finder li a[data-kind="part"] strong { font-size: 15px; font-weight: 800; }
+.finder li .pay-trial { margin: 1px 0 0; font-size: 11.5px; }
+@media (max-width: 360px) {
+  .job-pick__pay .pay-label { margin-left: 4px; }
+  .finder li a[data-kind="part"] strong { font-size: 14px; }
+}

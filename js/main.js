@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initSmoothScroll();
   initScrollAnimations();
+  initJobFinder();
   initFloatingCTA();
   initClarityEvents();
   initTelTracking();
@@ -371,6 +372,51 @@ function initScrollAnimations() {
   elements.forEach(el => observer.observe(el));
 }
 
+function initJobFinder() {
+  const picker = document.querySelector('.finder');
+  if (!picker) return;
+  const roles = picker.querySelectorAll('[data-role]');
+  const areas = picker.querySelectorAll('[data-city]');
+  const rows = picker.querySelectorAll('[data-area]');
+  const status = picker.querySelector('.finder-status');
+  let kind = picker.dataset.initial;
+  let city = '';
+  function render() {
+    let count = 0;
+    // 求人票を経由せずに応募しても、選んだ雇用形態は次の画面に引き継ぐ。
+    const role = kind === 'part' ? 'アルバイト' : '正社員';
+    document.querySelectorAll('.kv-apply, .floating-cta-btn, .sec-cta a[href^="entry.html"]').forEach(a => {
+      a.href = 'entry.html?type=' + encodeURIComponent(role);
+    });
+    roles.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.role === kind)));
+    areas.forEach(btn => btn.setAttribute('aria-expanded', String(btn.dataset.city === city)));
+    rows.forEach(row => {
+      row.hidden = row.dataset.area !== city;
+      if (!row.hidden) count++;
+      row.querySelectorAll('[data-kind]').forEach(a => { a.hidden = a.dataset.kind !== kind; });
+    });
+    status.textContent = city ? city + 'の' + role + '求人　' + count + '件' : '';
+  }
+  roles.forEach(btn => btn.addEventListener('click', () => {
+    kind = btn.dataset.role;
+    render();
+  }));
+  areas.forEach(btn => btn.addEventListener('click', () => {
+    city = city === btn.dataset.city ? '' : btn.dataset.city;
+    render();
+    if (city) {
+      sendClarity('finder_' + kind + '_' + Array.from(areas).indexOf(btn));
+      const box = picker.getBoundingClientRect();
+      if (box.bottom > window.innerHeight - 80 && box.top > 100) picker.scrollIntoView({ block: 'start' });
+    }
+  }));
+  picker.querySelectorAll('a[data-kind]').forEach(a => a.addEventListener('click', () => {
+    sendClarity('finder_job_' + a.getAttribute('href').slice(4, -5));
+  }));
+  render();
+  picker.hidden = false;
+}
+
 /* --- フローティングCTA（常時表示・本文CTA/フッターが見えている間だけ隠す） --- */
 function initFloatingCTA() {
   const cta = document.getElementById('floating-cta');
@@ -384,7 +430,7 @@ function initFloatingCTA() {
 
   // 常時表示。本文内の主CTA・最終CTA・フッターが画面内にある間だけ隠す（重複表示を避ける）
   if (!('IntersectionObserver' in window)) return;
-  const targets = document.querySelectorAll('.btn-primary-lg, .sec-cta, .site-footer, .btn-hero-primary, .btn-cta-large, .job-pick');
+  const targets = document.querySelectorAll('.btn-primary-lg, .sec-cta, .site-footer, .btn-hero-primary, .btn-cta-large, .job-pick, .kv-apply');
   if (!targets.length) return;
   const visible = new Set();
   const io = new IntersectionObserver((entries) => {
@@ -470,6 +516,18 @@ function initFormValidation() {
   const form = document.getElementById('entry-form');
   if (!form) return;
 
+  // GitHub Pages は静的配信のみ。個人情報を入力する前に公式フォームへ。
+  if (location.hostname === 'yuyasuzuki117.github.io') {
+    const target = new URL('https://nin-nin-pokeka.jp/recruit/entry.html');
+    const query = new URLSearchParams(location.search);
+    for (const key of ['type', 'location', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      if (query.has(key)) target.searchParams.set(key, query.get(key));
+    }
+    location.replace(target.href);
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  let sending = false;
   // aria-live リージョン（フォームエラー通知用）
   const liveRegion = document.getElementById('form-errors');
 
@@ -492,6 +550,38 @@ function initFormValidation() {
     }
   }
 
+  const locationSelect = form.querySelector('#location');
+  const selected = document.getElementById('entry-selected');
+  const summary = document.getElementById('entry-summary');
+  function updateChoice() {
+    const shop = locationSelect.value ? locationSelect.selectedOptions[0].textContent.split('（')[0] : '';
+    const role = form.querySelector('[name="job_type"]:checked')?.value || '';
+    const toreren = shop === 'トレレン秋葉原店';
+    const lines = [shop, role].filter(Boolean);
+    selected.hidden = !lines.length;
+    summary.textContent = lines.join(' ／ ');
+    const conditions = document.getElementById('entry-conditions');
+    const flexible = !shop || shop === 'どこでも可';
+    const wording = role === '正社員' ? '' : toreren
+      ? '週1〜2日からOK、週3日以上は優遇。'
+      : flexible ? 'アルバイトは原則週3日以上。トレレン秋葉原店は週1〜2日から応募できます。'
+      : shop === '心斎橋店' ? 'オープニングスタッフ募集予定。' : 'アルバイトは週3日以上。';
+    const employer = flexible ? 'トレレン秋葉原店の雇用主は合同会社ザデイマインド、その他の店舗は株式会社NINJAです。'
+      : '雇用主は' + (toreren ? '合同会社ザデイマインド' : '株式会社NINJA') + 'です。';
+    conditions.replaceChildren();
+    if (!flexible && shop !== '心斎橋店' && role !== '正社員') {
+      const pay = document.createElement('strong');
+      pay.className = 'pay-regular';
+      pay.textContent = toreren ? '本採用 時給1,400円〜' : '本採用 時給1,500円〜';
+      const trial = document.createElement('small');
+      trial.className = 'pay-trial';
+      trial.textContent = toreren ? '試用期間（3ヶ月〜）は時給1,300円' : '試用期間（3ヶ月〜）は時給1,400円';
+      conditions.append(pay, trial);
+    }
+    conditions.append(wording + employer);
+  }
+  form.addEventListener('change', updateChoice);
+  updateChoice();
   // --- Clarity 計測（PII なし・イベント名のみ） ---
   form.addEventListener('focusin', () => sendClarity('form_start'), { once: true });
   const erroredFields = new Set();
@@ -629,6 +719,7 @@ function initFormValidation() {
   // --- submit バリデーション ---
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (sending) return;
     sendClarity('submit_try');
 
     let isValid = true;
@@ -691,123 +782,66 @@ function initFormValidation() {
     }
   });
 
-  // --- フォーム送信（Google フォームへ送信 → 採用管理シートへ自動取込） ---
-  const FORM_ENDPOINT = 'https://docs.google.com/forms/d/e/1FAIpQLSejyfjZMzDMjfIONjWN1ByoChy9wPReVtvh6913ag3kcmo7iw/formResponse';
-  // Google フォーム側の entry.ID（フォーム項目との対応・ninnin-recruit-form.json と一致）
-  const FORM_ENTRY = {
-    name: 'entry.1628432266',
-    furigana: 'entry.1049953475',
-    email: 'entry.66930341',
-    phone: 'entry.1288521894',
-    age: 'entry.1948866994',
-    job_type: 'entry.1942523993',
-    location: 'entry.542653453',
-    motivation: 'entry.1845980084',
-    questions: 'entry.1699287720',
-    source: 'entry.2023564994',
-    source_detail: 'entry.157378797',
-  };
-
+  // 応募内容をURLや端末に保存せず、受付先の確認が取れた場合だけ完了とする。
+  const label = button.querySelector('span');
+  const defaultText = label.textContent;
+  function setSending(value) {
+    sending = value;
+    button.disabled = value;
+    form.setAttribute('aria-busy', String(value));
+    label.textContent = value ? '送信中…' : defaultText;
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { setSending(false); updateChoice(); }
+  });
+  setSending(false);
   async function submitEntryForm() {
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const btnLabel = submitBtn.querySelector('span');
-    const originalLabel = btnLabel ? btnLabel.textContent : '';
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // 二重送信防止 + 送信中表示
-    submitBtn.disabled = true;
-    submitBtn.classList.add('opacity-50');
-    submitBtn.setAttribute('aria-disabled', 'true');
-    if (btnLabel) btnLabel.textContent = '送信中…';
-    if (liveRegion) liveRegion.textContent = '送信しています。しばらくお待ちください。';
-
-    // 前回の結果メッセージを削除
-    form.querySelectorAll('.form-submit-result').forEach(el => el.remove());
-
+    setSending(true);
+    form.querySelector('.form-submit-result')?.remove();
+    if (liveRegion) liveRegion.textContent = '応募内容を送信しています。';
     const fd = new FormData(form);
-    const jobTypeChecked = form.querySelector('input[name="job_type"]:checked');
-
-    let ok = false;
-    let isBot = false;
-    // ハニーポットに入力がある場合はボット判定 → 送信せず成功表示のみ
-    if ((fd.get('_honey') || '').toString().trim()) {
-      ok = true;
-      isBot = true;
-    } else {
-      const params = new URLSearchParams();
-      params.set(FORM_ENTRY.name, (fd.get('name') || '').toString());
-      params.set(FORM_ENTRY.furigana, (fd.get('furigana') || '').toString());
-      params.set(FORM_ENTRY.email, (fd.get('email') || '').toString());
-      params.set(FORM_ENTRY.phone, (fd.get('phone') || '').toString());
-      params.set(FORM_ENTRY.age, (fd.get('age') || '').toString());
-      params.set(FORM_ENTRY.job_type, jobTypeChecked ? jobTypeChecked.value : '');
-      params.set(FORM_ENTRY.location, (fd.get('location') || '').toString());
-      params.set(FORM_ENTRY.motivation, (fd.get('motivation') || '').toString());
-      params.set(FORM_ENTRY.questions, (fd.get('questions') || '').toString());
-      params.set(FORM_ENTRY.source, '求人サイト');
-      // 「何で知りましたか」（任意）の回答を流入詳細に足す。自動の記録が不明なら、回答を流入元の名前にする
-      const heard = (fd.get('heard_from') || '').toString();
-      const unknownSource = attributionLabel('直接');
-      params.set(FORM_ENTRY.source_detail, !heard ? recruitAttribution
-        : recruitAttribution.startsWith(unknownSource) ? heard + '（本人回答）' + recruitAttribution.slice(unknownSource.length)
-        : recruitAttribution + '｜本人回答 ' + heard);
-      // Google フォームの formResponse は CORS 非対応 → no-cors（不透明応答）。
-      // 応答内容は仕様上読めないため「サーバー側の受理可否」は直接判定できない。
-      // → 必須項目（勤務地 select / 希望職種 radio 含む）を送信前に厳格検証し、
-      //   ネットワーク失敗・タイムアウトは下の catch で確実に「失敗」扱いにする（成功を偽装しない）。
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
-      try {
-        await fetch(FORM_ENDPOINT, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: params.toString(),
-          signal: controller.signal,
-        });
-        ok = true;
-      } catch (err) {
-        ok = false; // ネットワーク失敗 / 12秒タイムアウト → 失敗としてエラー表示
-      } finally {
-        clearTimeout(timeoutId);
+    const heard = fd.get('heard_from') || '';
+    const detail = !heard ? recruitAttribution
+      : recruitAttribution.startsWith(attributionLabel('直接')) ? heard + '（本人回答）' + recruitAttribution.slice(attributionLabel('直接').length)
+      : recruitAttribution + '｜本人回答 ' + heard;
+    fd.set('source_detail', detail);
+    fd.delete('heard_from');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 18000);
+    let error = '受付結果を確認できませんでした。重複応募を避けるため、再送する前にお電話で受付状況をご確認ください。';
+    try {
+      const response = await fetch('receipt.php', {
+        method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+        headers: { 'X-Recruit-Form': '1' },
+        body: new URLSearchParams(fd), signal: ctrl.signal
+      });
+      const answer = await response.json();
+      if (response.status === 200 && answer.result === 'recorded') {
+        sendClarity('submit_recorded');
+        location.assign('thanks.html');
+        return;
       }
+      if (answer.result === 'invalid') error = '送信できませんでした。入力内容と文字数をご確認ください。';
+      if (answer.result === 'unavailable') error = '現在、ウェブからの応募を受け付けられません。お電話でご応募ください。';
+    } catch {
+      // 通信断やタイムアウトでは受理済みの可能性もあるため、自動再送しない。
+    } finally {
+      clearTimeout(timer);
     }
-
-    // 本物の応募が成功した場合のみ、CV 計測用の完了ページ（thanks.html）へ遷移する。
-    // ボット（ハニーポット検知）は遷移させず、CV を汚さない。
-    if (ok && !isBot) {
-      window.location.href = 'thanks.html';
-      return;
-    }
-
+    setSending(false);
+    sendClarity('submit_fail');
     const msg = document.createElement('div');
-    msg.className = 'form-submit-result mt-6 p-4 border rounded text-center';
-    msg.setAttribute('role', 'status');
-    msg.setAttribute('aria-live', 'polite');
-
-    if (ok) {
-      msg.classList.add('bg-green-50', 'border-green-200', 'text-green-800');
-      msg.innerHTML = '<p class="font-bold text-lg mb-1">送信完了</p><p>ご応募ありがとうございます。担当者より3営業日以内にご連絡いたします。</p>';
-      if (btnLabel) btnLabel.textContent = '送信しました';
-      if (liveRegion) {
-        liveRegion.textContent = '送信が完了しました。担当者より折り返しご連絡いたします。';
-      }
-    } else {
-      sendClarity('submit_fail');
-      msg.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
-      msg.innerHTML = '<p class="font-bold text-lg mb-1">送信に失敗しました</p><p>お手数ですが時間をおいて再度お試しいただくか、<a href="tel:03-4363-7710" class="underline font-bold whitespace-nowrap">03-4363-7710</a>（年中無休 13:00〜20:00）までお電話ください。</p>';
-      if (liveRegion) {
-        liveRegion.textContent = '送信に失敗しました。時間をおいて再度お試しください。';
-      }
-      // 失敗時は再送信できるように復帰
-      submitBtn.disabled = false;
-      submitBtn.classList.remove('opacity-50');
-      submitBtn.removeAttribute('aria-disabled');
-      if (btnLabel) btnLabel.textContent = originalLabel;
-    }
-
-    form.appendChild(msg);
-    msg.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+    msg.className = 'form-submit-result';
+    msg.setAttribute('role', 'alert');
+    msg.tabIndex = -1;
+    msg.textContent = error;
+    const tel = document.createElement('a');
+    tel.href = 'tel:03-4363-7710';
+    tel.textContent = '03-4363-7710（年中無休 13:00〜20:00）';
+    msg.append(tel);
+    form.append(msg);
+    if (liveRegion) liveRegion.textContent = '';
+    msg.focus();
   }
 
   // 希望職種を選んだらエラー表示を外す

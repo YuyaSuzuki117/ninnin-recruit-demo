@@ -25,6 +25,7 @@ const tableFull = slice(slice(jobs, '<section id="full-time"', '</section>'), '<
 // 店舗・求人票ページはその店の時給だけを出す → jobs.html の「※○○店のみ時給…」の注記（pay-note-store）は外す
 const tablePart = slice(slice(jobs, '<section id="part-time"', '</section>'), '<table class="job-table">', '</table>')
   .replace(/\s*<br><span class="[^"]*pay-note-store[^"]*">[\s\S]*?<\/span>/g, '')
+  .replace(/<span class="days-note-store">[^<]*<\/span>/g, '')
 // JobPosting のひな形（給与・勤務時間・説明文）。Google は「1 ページ 1 求人」のページにしか JobPosting を認めないので、
 // 2 求人を並べる jobs.html と店舗ページには付けず、求人票ページ job-<slug>-<part|full>.html にだけ出す（下の jobPage）
 const { full: jobFull, part: jobPart } = JSON.parse(read('data/job-postings.json'))
@@ -52,6 +53,10 @@ const place = (s) => ({
 const posting = (base, s, file) => ({
   ...base,
   title: base.title,
+  // 本採用の基本時給と試用期間の条件を区別する。
+  ...(base === jobPart && s.partPay ? {
+    baseSalary: { ...base.baseSalary, value: { ...base.baseSalary.value, value: s.partPay[1] } },
+  } : {}),
   ...(s.posted ? { datePosted: s.posted } : {}), // 求人サイトにその店の求人を載せた日（ひな形の日付より後に増えた店）
   identifier: { ...base.identifier, ...(s.employer ? { name: s.employer } : {}), value: `${base.identifier.value}-${s.slug}` },
   // 雇用主が株式会社NINJA でない店（stores.json の employer・トレレン秋葉原店 = 合同会社ザデイマインド）は採用企業をその会社にする（NINJA のロゴ・URL は付けない）
@@ -88,12 +93,12 @@ const page = (s) => {
   const addr = s.street ? `${s.pref}${s.city}${s.street}` : ''
   const title = s.comingSoon
     ? `${full}（OPEN予定）のオープニングスタッフ求人｜ポケカ専門店ニンニン採用`
-    : `${full}${s.opening ? 'のオープニングスタッフ求人' : 'のアルバイト・正社員求人'}｜時給1,400円〜｜ポケカ・トレカのカードショップ｜${s.access.split('・')[0]}` // 駅が 2 つある店は title には最寄りだけ
+    : `${full}${s.opening ? 'のオープニングスタッフ求人' : 'のアルバイト・正社員求人'}｜時給1,500円〜｜ポケカ・トレカのカードショップ｜${s.access.split('・')[0]}` // 駅が 2 つある店は title には最寄りだけ
   // 求職者の検索語（「カードショップ バイト」「トレカ 求人」）も入れる
   const desc = s.comingSoon
     ? `ポケモンカード専門のカードショップ「ニンニン」の${s.name}はオープン予定。オープニングスタッフ（アルバイト・正社員）の募集を予定しています。未経験歓迎、ポケカの知識は入社後に学べます。`
     // スマホの検索結果は先頭 70 字前後で切れる → 給与と応募のしやすさを先に、住所は後ろに
-    : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト時給1,400〜1,500円、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
+    : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト本採用時給1,500円〜（試用期間は時給1,400円）、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
   // X の投稿にリンクを貼ったときのカード画像: 店舗ごとの絵（tmp/ninnin-yokohama/ogp-store-render.mjs で描く）が無ければ共通の ogp.png
   const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127b` : `${SITE}img/ogp.png?v=20261015`
@@ -122,8 +127,8 @@ const page = (s) => {
             <span class="job-pick__tag job-pick__tag--pika">PART-TIME</span>
             <span class="job-pick__role">店舗スタッフ（アルバイト）</span>
           </div>
-          <p class="job-pick__pay font-num">時給1,400〜1,500円</p>
-          <p class="job-pick__step">試用期間 1,400円 → 本採用 1,500円（試用期間は3ヶ月〜）</p>
+          <p class="job-pick__pay font-num">時給1,500円〜<span class="pay-label">本採用</span></p>
+          <p class="job-pick__step">試用期間（3ヶ月〜）は時給1,400円</p>
           <p class="job-pick__cond">平日 12:45〜20:15／土日祝 10:45〜20:15</p>
           <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">未経験OK・学生は応相談・店舗により時短応相談（高校生不可）</span></p>
           <div class="job-pick__actions">
@@ -355,13 +360,9 @@ const genreSwap = (html, g) => {
 const paySwap = (html, [trial, regular]) => {
   const y = (n) => n.toLocaleString('en-US')
   return html
-    .replaceAll('1,400〜1,500円', `${y(trial)}〜${y(regular)}円`)
-    .replaceAll('時給1,400円〜', `時給${y(trial)}円〜`)
-    .replaceAll('試用期間 1,400円 → 本採用 1,500円', `試用期間 ${y(trial)}円 → 本採用 ${y(regular)}円`)
-    .replaceAll('※試用期間（3ヶ月〜）は時給1,400円、本採用で時給1,500円', `※試用期間（3ヶ月〜）は時給${y(trial)}円、本採用で時給${y(regular)}円`)
-    .replaceAll('（試用期間1,400円）', `（試用期間${y(trial)}円）`)
-    .replace('"minValue": 1400,', `"minValue": ${trial},`)
-    .replace('"maxValue": 1500,', `"maxValue": ${regular},`)
+    .replaceAll('時給1,500円〜', '時給' + y(regular) + '円〜')
+    .replaceAll('試用期間は時給1,400円', '試用期間は時給' + y(trial) + '円')
+    .replaceAll('試用期間（3ヶ月〜）は時給1,400円', '試用期間（3ヶ月〜）は時給' + y(trial) + '円')
 }
 // 追従ボタンは共通のひな形（entry.html へ・店も雇用形態も渡らない）→ 店舗/求人票ページでは行き先と文言をそのページのものに
 const floatCta = (html, href, label) => html.replace('<a href="entry.html" class="floating-cta-btn cta-shimmer" data-cta="floating">今すぐ応募する</a>', `<a href="${href}" class="floating-cta-btn cta-shimmer" data-cta="floating">${label}</a>`)
@@ -399,6 +400,43 @@ const jobLinks = (kind, label) => `<p class="mt-6 mb-3 font-bold text-gray-900">
           ${byArea((o) => o.comingSoon ? '' : `<li><a href="job-${o.slug}-${kind}.html">${o.name}の${label}求人</a></li>`)}
         </ul>
       </nav>`
+// トップと各ガイドの求人検索。募集中の店舗だけを、求人票と同じデータから生成する。
+const regions = { 東京都: '東京', 神奈川県: '横浜', 埼玉県: '大宮', 大阪府: '大阪', 沖縄県: '沖縄' }
+const finder = (role = 'part') => {
+  const active = stores.filter(s => !s.comingSoon)
+  const rows = active.map(s => {
+    const area = regions[s.pref]
+    if (!area) throw Error('地域が未登録 ' + s.name)
+    const [trial, regular] = (s.partPay || [1400, 1500]).map(n => n.toLocaleString('ja-JP'))
+    const days = s.slug === 'toreren-akihabara' ? '週1〜2日からOK' : '週3日〜'
+    const title = s.opening ? 'オープニング募集' : s.slug === 'toreren-akihabara' ? 'レンタルショーケース' : s.titles
+    return `          <li data-area="${area}" hidden>
+            ${s.photo ? `<img loading="lazy" src="${s.photo}" alt="" width="64" height="64">` : '<span class="finder-opening">OPEN<br>予定</span>'}
+            <div><strong>${s.name}</strong><small>${s.access.split('・')[0]} ／ ${title}</small>
+              <a href="job-${s.slug}-part.html" data-kind="part" aria-label="${s.name}のアルバイト求人を見る。本採用時給${regular}円〜、試用期間は時給${trial}円、${days}"><strong>時給${regular}円〜</strong> · ${days}<small class="pay-trial">試用期間は時給${trial}円</small></a>
+              <a href="job-${s.slug}-full.html" data-kind="full" aria-label="${s.name}の正社員求人を見る">月給25万〜50万円 · 実働8時間</a>
+            </div>
+          </li>`
+  }).join('\n')
+  return `<section id="finder" class="finder" aria-label="勤務地から求人を探す" data-initial="${role}" hidden>
+        <div class="finder-title"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>勤務地から求人を探す</div>
+        <div class="finder-roles" role="group" aria-label="希望の働き方">
+          <button type="button" data-role="part">アルバイト</button>
+          <button type="button" data-role="full">正社員</button>
+        </div>
+        <div class="finder-areas" role="group" aria-label="希望の勤務地">
+          ${Object.values(regions).map(city => `<button type="button" data-city="${city}" aria-controls="finder-results" aria-expanded="false">${city}</button>`).join('\n          ')}
+        </div>
+        <p class="finder-status" role="status"></p>
+        <ul id="finder-results">
+${rows}
+        </ul>
+      </section>`
+}
+const index = read('index.html')
+const home = index.replace(/<!-- finder:start -->[\s\S]*?<!-- finder:end -->/, `<!-- finder:start -->\n          ${finder()}\n          <!-- finder:end -->`)
+if (home !== index) writeFileSync(join(ROOT, 'index.html'), home)
+
 const guideNote = `<p class="text-xs text-gray-500 mt-3">株式会社NINJA（ポケモンカード専門店ニンニン）採用チームが、募集要項と店長インタビューをもとに作成しました。最終更新 ${updated}</p>
       <p class="mt-5"><a class="btn-primary" data-cta="guide-top" href="jobs.html">ニンニンの募集要項を見る</a></p>`
 const related = (items) => `${h2('related', 'あわせて読む')}
@@ -486,6 +524,7 @@ ${bodyTop}
   <article class="py-10 lg:py-14 bg-white">
     <div class="max-w-[800px] mx-auto px-4 lg:px-6 jp-text text-gray-700 leading-relaxed">
 
+      ${finder(file === GUIDE_FULL ? "full" : "part")}
       ${body}
     </div>
   </article>
@@ -516,7 +555,7 @@ const jobGuideBody = `<div class="guide-summary">
         ${list([
     '<strong>仕事内容</strong>：カードの販売・接客、買取査定、在庫管理・値付け、対戦スペースやイベントの運営など。アルバイトはレジ・陳列・仕分けから始めて、慣れたら買取査定の補助へ進みます。',
     '<strong>知識</strong>：ポケカやトレカの知識は入社後の研修で学べます。大阪店ではスタッフの8割がトレカ未経験から始めています。',
-    '<strong>条件（ニンニンの場合）</strong>：アルバイトは時給1,400〜1,500円（トレレン秋葉原店のみ1,300〜1,400円・雇用主は合同会社ザデイマインド）・週3日以上の勤務が基本。正社員は月給25万〜50万円。',
+    '<strong>条件（ニンニンの場合）</strong>：アルバイトは原則週3日以上。正社員は月給25万〜50万円。<strong class="pay-regular">本採用 時給1,500円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,400円</small><strong class="pay-other">トレレン秋葉原店 時給1,400円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,300円</small>トレレン秋葉原店は週1〜2日からOK、週3日以上は優遇。雇用主は合同会社ザデイマインドです。',
     '<strong>応募</strong>：履歴書は面接時でOK。応募から3営業日以内に担当者よりご連絡します。',
   ])}
       </div>
@@ -539,7 +578,7 @@ const jobGuideBody = `<div class="guide-summary">
       ${h2('hard', '「きつい」「やめとけ」と言われるのはどんなところ？')}
       <p class="mb-4">「カードショップのバイトはきつい」「やめとけ」という声を見かけることもあります。ニンニンで働く場合に、応募前に知っておいてほしい点を正直にまとめました。</p>
       ${list([
-    '<strong>勤務は週3日以上です。</strong>アルバイトは平日12:45〜20:15、土日祝10:45〜20:15が基本で、週3日以上働ける方を募集しています（店舗により時短勤務は応相談）。週1〜2日・短時間だけ働きたい方には合わないかもしれません。',
+    '<strong>勤務は週3日以上が基本です。</strong><a href="job-toreren-akihabara-part.html" class="store-dl__map">トレレン秋葉原店</a>のみ週1〜2日からOKで、週3日以上は優遇します。勤務時間は平日12:45〜20:15、土日祝10:45〜20:15が基本です。時短勤務は店舗により応相談です。',
     '<strong>土日に勤務できる方を優遇しています。</strong>',
     '<strong>買取査定にはカードの相場の知識が要ります。</strong>研修でレアリティや相場観を学び、アルバイトは慣れてから査定の補助を任されます。',
     '<strong>社員割引はありません。</strong>交通費は一部支給（上限あり）です。',
@@ -548,11 +587,12 @@ const jobGuideBody = `<div class="guide-summary">
       ${q('大会運営や買取、SNS発信など幅広い仕事に関われるため、毎日変化があって飽きません。', '大阪店 店長', 'interview.html#osaka')}
       ${q('シフトの相談がしやすく、スタッフ同士の協力体制もしっかりしています。', '秋葉原店 店長', 'interview.html#akihabara')}
 
+      <p class="finder-return"><a href="#finder">勤務地から求人を探す ↑</a></p>
       ${h2('pay', '時給・給料はどのくらい？')}
       <h3 class="font-bold text-gray-900 mt-6 mb-2">アルバイト</h3>
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は3ヶ月〜で時給1,400円、本採用で時給1,500円）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）。トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
-        <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（週3日以上）</dd>
+        <dt>時給</dt><dd><strong class="pay-regular">本採用 時給1,500円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,400円</small><strong class="pay-other">トレレン秋葉原店 時給1,400円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,300円</small>トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
+        <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（週3日以上が基本。トレレン秋葉原店のみ週1〜2日からOK・週3日以上は優遇）</dd>
         <dt>交通費</dt><dd>一部支給（上限あり）</dd>
         <dt>保険</dt><dd>労災保険（勤務日数・時間により社会保険加入あり）</dd>
         <dt>その他</dt><dd>研修制度・制服貸与・正社員登用制度あり</dd>
@@ -568,7 +608,7 @@ const jobGuideBody = `<div class="guide-summary">
       <p class="mt-4 mb-4">くわしい条件は<a href="jobs.html#part-time" class="store-dl__map">アルバイトの募集要項</a>・<a href="jobs.html#full-time" class="store-dl__map">正社員の募集要項</a>をご覧ください。</p>
 
       ${h2('student', '高校生・大学生・フリーターでも働ける？')}
-      <p class="mb-4">高校生の方はご応募いただけません。大学生・専門学校生の方は応相談です（勤務は週3日以上のため、長く安定して働ける方を優先しています）。学校のテスト期間や長期休暇の相談もできます。フリーターの方は歓迎です。</p>
+      <p class="mb-4">高校生の方はご応募いただけません。大学生・専門学校生の方は応相談です。長く安定して働ける方を優先しています。学校のテスト期間や長期休暇の相談もできます。フリーターの方は歓迎です。</p>
 
       ${h2('interview', '面接では何を聞かれる？服装は？')}
       ${list([
@@ -639,6 +679,7 @@ const fullGuideBody = `<div class="guide-summary">
       ${q('大会運営や買取、SNS発信など幅広い仕事に関われるため、毎日変化があって飽きません。', '大阪店 店長', 'interview.html#osaka')}
       ${q('「こうした方がお客様に喜ばれる」「こんなイベントをやりたい」という提案を積極的に聞いてもらえるため、やらされる仕事ではなく、自分でお店を作っている感覚があります。', '秋葉原店 店長', 'interview.html#akihabara')}
 
+      <p class="finder-return"><a href="#finder">勤務地から求人を探す ↑</a></p>
       ${h2('pay', '給料・年収・賞与はどのくらい？')}
       <dl class="store-dl">
         <dt>月給</dt><dd>25万円〜50万円（経験・能力による）</dd>
@@ -726,7 +767,7 @@ const interviewGuideBody = `<div class="guide-summary">
       ${list([
     '<strong>なぜカードショップか。</strong>カードが好き、好きなものに囲まれて働きたい、接客の仕事がしたい、など。',
     '<strong>お客様にどう接したいか。</strong>自分がお店で嬉しかった経験があれば、それを話すと伝わります。',
-    '<strong>どのくらい働けるか。</strong>アルバイトは週3日以上の勤務が基本で、土日に勤務できる方を優遇しています。働ける曜日と時間を整理しておくと話が早く進みます。',
+    '<strong>どのくらい働けるか。</strong>アルバイトは週3日以上が基本です。<a href="job-toreren-akihabara-part.html" class="store-dl__map">トレレン秋葉原店</a>のみ週1〜2日からOKで、週3日以上は優遇します。土日に勤務できる方も優遇しています。働ける曜日と時間を整理しておくと話が早く進みます。',
   ])}
       ${h3('志望動機の例')}
       <p class="mb-2">書き方の一例です。そのまま使うのではなく、ご自身の経験に置き換えてください。</p>
@@ -751,16 +792,17 @@ const interviewGuideBody = `<div class="guide-summary">
       ${h2('who', '学生・フリーター・未経験でも応募できる？')}
       ${list([
     '<strong>高校生</strong>：ご応募いただけません。',
-    '<strong>大学生・専門学校生</strong>：応相談です。勤務は週3日以上のため、長く安定して働ける方を優先しています。',
+    '<strong>大学生・専門学校生</strong>：応相談です。長く安定して働ける方を優先しています。',
     '<strong>フリーター</strong>：歓迎です。',
     '<strong>接客・販売が未経験の方</strong>：応募できます。先輩スタッフによるOJT研修で、レジ操作・接客・買取査定の基礎から学べます。',
   ])}
 
+      <p class="finder-return"><a href="#finder">勤務地から求人を探す ↑</a></p>
       ${h2('conditions', '面接の前に確認しておきたい条件')}
       ${h3('アルバイト')}
       <dl class="store-dl">
-        <dt>時給</dt><dd>1,400〜1,500円（試用期間は3ヶ月〜で時給1,400円、本採用で時給1,500円）。トレレン秋葉原店のみ1,300〜1,400円（試用期間1,300円→本採用1,400円）。トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
-        <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（週3日以上。店舗により時短勤務は応相談）</dd>
+        <dt>時給</dt><dd><strong class="pay-regular">本採用 時給1,500円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,400円</small><strong class="pay-other">トレレン秋葉原店 時給1,400円〜</strong><small class="pay-trial">試用期間（3ヶ月〜）は時給1,300円</small>トレレン秋葉原店はグループ店で、雇用主は合同会社ザデイマインドです</dd>
+        <dt>勤務時間</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（週3日以上が基本。トレレン秋葉原店のみ週1〜2日からOK・週3日以上は優遇。店舗により時短勤務は応相談）</dd>
       </dl>
       ${h3('正社員')}
       <dl class="store-dl">
@@ -803,9 +845,9 @@ for (const g of guides) { writeFileSync(join(ROOT, g.file), guidePage(g)); conso
 // 条件の文言は jobs.html の募集要項テーブルと data/job-postings.json をそのまま使い、ここで書き足さない
 const jobKinds = {
   part: { base: jobPart, label: 'アルバイト', tag: 'PART-TIME', tagMod: 'pika', table: tablePart, apply: typeParam.part, other: 'full', otherLabel: '正社員',
-    titlePay: '時給1,400〜1,500円', descCond: '時給1,400〜1,500円（試用期間1,400円）、週3日以上（シフト制）', descRole: '販売・接客スタッフ',
-    card: `<p class="job-pick__pay font-num">時給1,400〜1,500円</p>
-          <p class="job-pick__step">試用期間 1,400円 → 本採用 1,500円（試用期間は3ヶ月〜）</p>
+    titlePay: '時給1,500円〜', descCond: '本採用時給1,500円〜（試用期間は時給1,400円）、週3日以上（シフト制）', descRole: '販売・接客スタッフ',
+    card: `<p class="job-pick__pay font-num">時給1,500円〜<span class="pay-label">本採用</span></p>
+          <p class="job-pick__step">試用期間（3ヶ月〜）は時給1,400円</p>
           <p class="job-pick__cond">平日 12:45〜20:15／土日祝 10:45〜20:15</p>
           <p class="job-pick__cond">週3日以上（シフト制）<span class="job-pick__note">未経験OK・学生は応相談・店舗により時短応相談（高校生不可）</span></p>`,
     perks: ['研修制度', '制服貸与', '正社員登用あり', '交通費一部支給（上限あり）'] },
@@ -914,8 +956,9 @@ ${bodyTop}
             <span class="job-pick__role">店舗スタッフ（${k.label}）</span>
           </div>
           ${k.card}
+          <p class="shop-highlight">${s.opening ? 'オープニングスタッフ募集' : s.slug === 'toreren-akihabara' ? 'レンタルショーケースの接客・出品受付' : '取扱カード　' + s.titles}<br>${s.access}</p>
           <div class="job-pick__actions">
-            <a class="btn-primary job-pick__btn" data-cta="job-${kind}" href="${applyHref}">${s.name}に応募する</a>
+            <a class="btn-primary job-pick__btn" data-cta="job-${kind}" href="${applyHref}"><span>${s.name}</span><span>に応募する</span></a>
             <a class="job-pick__more" href="#detail">詳細を見る ↓</a>
           </div>
           <ul class="job-pick__perks" aria-label="待遇">${k.perks.map((p) => `<li>${p}</li>`).join('')}</ul>
@@ -929,6 +972,7 @@ ${bodyTop}
       <p class="sec-label">${k.tag}</p>
       <h2 id="job-work-title" class="font-heading font-bold text-2xl lg:text-3xl text-gray-900 mb-4">仕事内容</h2>
       <p class="job-intro">${intro}</p>
+${s.quote && s.interview ? q(s.quote, s.quoteBy, s.interview) : ''}
       <p class="jp-text text-gray-700 leading-relaxed">勤務地は${full}（${s.access}）です。${s.note || ''}</p>
     </div>
   </section>
