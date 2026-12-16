@@ -32,11 +32,16 @@ const { full: jobFull, part: jobPart } = JSON.parse(read('data/job-postings.json
 const SITE = 'https://yuyasuzuki117.github.io/ninnin-recruit-demo/' // deploy-recruit.mjs が本番 URL に置換する
 const GUIDE = 'cardshop-job-guide.html' // 「カードショップ バイト きつい／内容／知識」型の検索に答えるお仕事ガイド（このスクリプトの末尾で生成）
 const GUIDE_FULL = 'cardshop-seishain-guide.html' // 「カードショップ 正社員 きつい／給料／年収」
+const OSAKA = 'cardshop-osaka-jobs.html' // 「カードショップ 求人 大阪」: 大阪の店をまとめて比べるページ
 const GUIDE_INTERVIEW = 'cardshop-mensetsu-guide.html' // 「カードショップ 面接 聞かれること／志望動機」
 // 「募集中（○月○日 更新）」に出す日付 = 生成した日（JST）。AI の回答や求職者が「古い求人か」を判断する材料
 const jst = new Date(Date.now() + 9 * 3600e3)
 const updated = `${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日`
 const typeParam = { part: 'entry.html?type=%E3%82%A2%E3%83%AB%E3%83%90%E3%82%A4%E3%83%88', full: 'entry.html?type=%E6%AD%A3%E7%A4%BE%E5%93%A1' }
+
+// 地図リンク: 店の Google ビジネスプロフィール（営業時間・クチコミ・経路）を直接開く。店名＋住所の検索だと 12 店中 5 店でプロフィールが開かなかった（2026-12-16 実測）
+// mapCid の調べ方: Google マップで店を開いた URL の 0x…:0x<16進> の後ろ側を 10 進にした値
+const mapLink = (s) => `https://www.google.com/maps?cid=${s.mapCid}`
 
 const place = (s) => ({
   '@type': 'Place',
@@ -70,7 +75,7 @@ const posting = (base, s, file) => ({
 const employerRow = (s) => s.employer ? `<dt>雇用主</dt><dd>${s.employer}<br><span class="text-sm text-gray-500">${s.name}はニンニンのグループ店で、${s.employer}が運営しています。採用後の雇用契約は${s.employer}と結びます。</span></dd>` : ''
 
 // 店舗の並びは stores.json の順（公式サイトの店舗一覧と同じエリア順）。group が変わる所にエリア名を 1 つ入れる
-const byArea = (row) => stores.map((s, i) => `${i === 0 || stores[i - 1].group !== s.group ? `<li class="store-nav__area">${s.group}</li>\n          ` : ''}${row(s)}`).join('\n          ')
+const byArea = (row, list = stores) => list.map((s, i) => `${i === 0 || list[i - 1].group !== s.group ? `<li class="store-nav__area">${s.group}</li>\n          ` : ''}${row(s)}`).join('\n          ')
 const storeLinks = (current) => byArea((s) => (s.slug === current
   ? `<li><span class="store-nav__current" aria-current="page">${s.name}</span></li>`
   : `<li><a href="store-${s.slug}.html">${s.name}の求人</a></li>`))
@@ -88,15 +93,19 @@ const faqHtml = faq.map(([q, a]) => `        <div class="faq-item">
           <div class="faq-item-content"><p>${a}</p></div>
         </div>`).join('\n')
 
+// 募集を止めている店（stores.json の paused: true）: 店舗ページは「募集していません」を出し、求人票は JobPosting を外して店舗ページへ転送する
+// （Google は募集していない求人の JobPosting を残すことを認めていない）。再開するときは paused を消し、jobs/index/entry の手書きの行も戻す
 const page = (s) => {
   const full = `ニンニン${s.name}`
   const addr = s.street ? `${s.pref}${s.city}${s.street}` : ''
   const title = s.comingSoon
     ? `${full}（OPEN予定）のオープニングスタッフ求人｜ポケカ専門店ニンニン採用`
+    : s.paused ? `${full}の求人｜現在は募集していません｜ポケカ専門店ニンニン採用`
     : `${full}${s.opening ? 'のオープニングスタッフ求人' : 'のアルバイト・正社員求人'}｜時給1,500円〜｜ポケカ・トレカのカードショップ｜${s.access.split('・')[0]}` // 駅が 2 つある店は title には最寄りだけ
   // 求職者の検索語（「カードショップ バイト」「トレカ 求人」）も入れる
   const desc = s.comingSoon
     ? `ポケモンカード専門のカードショップ「ニンニン」の${s.name}はオープン予定。オープニングスタッフ（アルバイト・正社員）の募集を予定しています。未経験歓迎、ポケカの知識は入社後に学べます。`
+    : s.paused ? `${full}（${s.access}）は現在、アルバイト・正社員とも募集していません。東京・横浜・大宮・大阪の店舗ではポケモンカード専門カードショップの販売・買取スタッフを募集中です。`
     // スマホの検索結果は先頭 70 字前後で切れる → 給与と応募のしやすさを先に、住所は後ろに
     : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト本採用時給1,500円〜（試用期間は時給1,400円）、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
@@ -110,7 +119,7 @@ const page = (s) => {
   ] }
   const ldBlocks = [breadcrumb]
     .map((j) => `  <script type="application/ld+json">\n${JSON.stringify(j, null, 2)}\n  </script>`).join('\n')
-  const mapUrl = addr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full + ' ' + addr)}` : ''
+  const mapUrl = addr ? mapLink(s) : ''
 
   const pick = s.comingSoon ? `
       <div class="store-coming-box">
@@ -119,6 +128,13 @@ const page = (s) => {
         <div class="job-pick__actions">
           <a class="btn-primary job-pick__btn" data-cta="store-coming" href="entry.html?location=${encodeURIComponent(s.formValue)}">応募フォームへ</a>
           <a class="job-pick__more" href="jobs.html">募集要項を見る →</a>
+        </div>
+      </div>` : s.paused ? `
+      <div class="store-coming-box">
+        <p class="store-coming-box__lead">現在、${s.name}の募集は行っていません</p>
+        <p class="jp-text">東京・横浜・大宮・大阪の店舗では、アルバイト・正社員を募集しています。</p>
+        <div class="job-pick__actions">
+          <a class="btn-primary job-pick__btn" data-cta="store-paused" href="jobs.html">募集中の求人を見る</a>
         </div>
       </div>` : `
       <div class="job-pick-grid">
@@ -156,10 +172,11 @@ const page = (s) => {
 
   // 同じ都府県の他店舗（面接で複数の希望店舗を伝えられるので、近くの店舗にも回遊させる）
   const siblings = stores.filter((o) => o.pref === s.pref && o.slug !== s.slug)
-    .map((o) => `<a href="store-${o.slug}.html" class="store-dl__map">${o.name}${o.comingSoon ? '（OPEN予定）' : ''}</a>`).join('・')
+    .map((o) => `<a href="store-${o.slug}.html" class="store-dl__map">${o.name}${o.comingSoon ? '（OPEN予定）' : o.paused ? '（募集停止中）' : ''}</a>`).join('・')
   const town = s.area.split('・').pop()
   const lead = s.comingSoon
     ? `${s.area}でポケカ・トレカのカードショップのアルバイトや正社員を探している方へ。${full}はオープン予定のポケモンカード専門店です。カードの販売・買取・査定、オリパの企画、対戦スペースの運営など、お客様の「好き」を支える仕事をお任せします。`
+    : s.paused ? `${full}は、${s.access}にあるポケモンカード専門のカードショップです。`
     : `${full}は、${s.access}にある${s.kind || 'ポケモンカード専門のカードショップ'}です。${s.note || ''}${town}でトレカショップ・カードショップのアルバイトや正社員を探している方に向けて、この店舗で応募できる条件をまとめました。カードの販売・買取・査定、オリパの企画、対戦スペースの運営など、お客様の「好き」を支える仕事をお任せします。ポケカの知識は入社後の研修で身につきます。`
   const quote = s.quote ? `
           <blockquote class="store-quote"><p>「${s.quote}」</p><cite>${s.quoteBy}（<a href="${s.interview}">インタビューを読む</a>）</cite></blockquote>` : ''
@@ -178,9 +195,9 @@ const page = (s) => {
             ${s.stations ? `<dt>周辺の駅</dt><dd>${s.stations}${s.stations.includes('徒歩') ? '<br><span class="text-xs text-gray-500">※徒歩時間はGoogleマップの徒歩ルートによる目安</span>' : ''}</dd>` : ''}
             ${s.titles ? `<dt>取扱タイトル</dt><dd>${s.titles}</dd>` : ''}
             ${s.x ? `<dt>店舗の公式X</dt><dd><a href="https://x.com/${s.x}" target="_blank" rel="noopener noreferrer" class="store-dl__map">@${s.x}</a>（店内の様子・入荷情報）</dd>` : ''}
-            <dt>募集職種</dt><dd>${s.comingSoon ? 'オープニングスタッフ（アルバイト・正社員）募集予定' : s.opening ? 'オープニングスタッフ（アルバイト・正社員）' : '店舗スタッフ（アルバイト・正社員）'}</dd>
-            <dt>募集状況</dt><dd>${s.comingSoon ? '募集予定' : `募集中（${updated} 更新）`}</dd>
-            ${siblings ? `<dt>近くの店舗</dt><dd>${siblings}<br><span class="text-xs text-gray-500">面接で複数の店舗を希望として伝えられます</span></dd>` : ''}
+            ${s.paused ? '' : `<dt>募集職種</dt><dd>${s.comingSoon ? 'オープニングスタッフ（アルバイト・正社員）募集予定' : s.opening ? 'オープニングスタッフ（アルバイト・正社員）' : '店舗スタッフ（アルバイト・正社員）'}</dd>`}
+            <dt>募集状況</dt><dd>${s.comingSoon ? '募集予定' : s.paused ? `現在は募集していません（${updated} 更新）` : `募集中（${updated} 更新）`}</dd>
+            ${siblings ? `<dt>近くの店舗</dt><dd>${siblings}<br><span class="text-xs text-gray-500">面接で複数の店舗を希望として伝えられます</span>${s.pref === '大阪府' ? `<br><a href="${OSAKA}" class="store-dl__map">大阪の求人をまとめて比べる</a>` : ''}</dd>` : ''}
             <dt>採用ダイヤル</dt><dd><a href="tel:03-4363-7710" class="font-num">03-4363-7710</a>（年中無休 13:00〜20:00）</dd>
           </dl>
         </div>
@@ -194,7 +211,7 @@ const page = (s) => {
     </div>
   </section>`
 
-  const tables = s.comingSoon ? '' : `
+  const tables = s.comingSoon || s.paused ? '' : `
   <section id="part-time" class="py-12 lg:py-16 bg-white" aria-labelledby="part-time-title">
     <div class="max-w-[1140px] mx-auto px-4 lg:px-6">
       <p class="sec-label">PART-TIME</p>
@@ -277,7 +294,7 @@ ${bodyTop}
       <div class="flex items-center gap-4">
         <div class="w-1 h-10 bg-pika flex-shrink-0"></div>
         <div>
-          <h1 class="font-heading font-black text-2xl lg:text-3xl text-white tracking-wide">${s.comingSoon || s.opening ? `${full}のオープニングスタッフ求人` : `${full}のアルバイト・正社員求人`}</h1>
+          <h1 class="font-heading font-black text-2xl lg:text-3xl text-white tracking-wide">${s.comingSoon || s.opening ? `${full}のオープニングスタッフ求人` : s.paused ? `${full}の求人` : `${full}のアルバイト・正社員求人`}</h1>
           <p class="subpage-hero__lead"><span class="whitespace-nowrap">大好きなポケモンカードに囲まれて働ける｜</span><span class="whitespace-nowrap">${s.access}</span></p>
         </div>
       </div>
@@ -327,11 +344,11 @@ ${faqHtml}
   <section class="sec-cta">
     <div class="sec-cta-bg" aria-hidden="true"></div>
     <div class="max-w-[800px] mx-auto px-5 text-center relative z-10">
-      <h2 class="text-2xl lg:text-4xl font-heading font-black text-white mb-4 tracking-wide">${s.name}で、あなたの「好き」を<br>仕事にしよう。</h2>
+      <h2 class="text-2xl lg:text-4xl font-heading font-black text-white mb-4 tracking-wide">${s.paused ? 'ニンニン' : s.name}で、あなたの「好き」を<br>仕事にしよう。</h2>
       <p class="text-gray-400 text-xs mb-2">お電話でのお問い合わせ・ご応募</p>
       <a href="tel:03-4363-7710" class="cta-phone font-num">03-4363-7710</a>
       <p class="text-gray-500 text-xs mb-8">年中無休 / 受付時間 13:00〜20:00</p>
-      <a href="entry.html?location=${encodeURIComponent(s.formValue)}" class="btn-cta-large magnetic-btn cta-shimmer" data-cta="store-bottom">
+      <a href="entry.html${s.paused ? '' : `?location=${encodeURIComponent(s.formValue)}`}" class="btn-cta-large magnetic-btn cta-shimmer" data-cta="store-bottom">
         応募フォームへ進む
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
       </a>
@@ -381,7 +398,7 @@ const finish = (s, html) => {
   // jobs.html・job-postings.json のひな形の文言を変えたら、swap の「元」も合わせる（合わないと差し替えが黙って外れる）
   return introList((s.swap || []).reduce((h, [from, to]) => h.replaceAll(from, to), emp))
 }
-for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), s.comingSoon ? finish(s, page(s)) : floatCta(finish(s, page(s)), `entry.html?location=${encodeURIComponent(s.formValue)}`, 'この店舗に応募する'))
+for (const s of stores) writeFileSync(join(ROOT, `store-${s.slug}.html`), s.comingSoon ? finish(s, page(s)) : s.paused ? floatCta(finish(s, page(s)), 'jobs.html', '募集中の求人を見る') : floatCta(finish(s, page(s)), `entry.html?location=${encodeURIComponent(s.formValue)}`, 'この店舗に応募する'))
 console.log(`wrote ${stores.length} store pages`)
 
 // --- お仕事ガイド: 求職者が応募前に検索する疑問（仕事内容・知識・きつい・時給・学生・面接）に、募集要項と店長インタビューの事実だけで答える ---
@@ -392,18 +409,18 @@ const list = (items) => `<ul class="guide-list">${items.map((i) => `<li>${i}</li
 const h2 = (id, text) => `<h2 id="${id}" class="font-heading font-bold text-xl lg:text-2xl text-gray-900 mt-10 mb-4">${text}</h2>`
 const h3 = (text) => `<h3 class="font-bold text-gray-900 mt-6 mb-2">${text}</h3>`
 const glink = (href, text) => `<a href="${href}" class="store-dl__map">${text}</a>`
-const storeItems = byArea((o) => `<li><a href="store-${o.slug}.html">${o.name}${o.comingSoon ? '（OPEN予定）' : `（${o.access}）`}</a></li>`)
+const storeItems = byArea((o) => `<li><a href="store-${o.slug}.html">${o.name}${o.comingSoon ? '（OPEN予定）' : o.paused ? '（募集停止中）' : `（${o.access}）`}</a></li>`)
 // ガイドから求人票（JobPosting のあるページ）へ直に入れるリンク。店舗ページへのリンクと文言が重ならないよう雇用形態を入れる
 const jobLinks = (kind, label) => `<p class="mt-6 mb-3 font-bold text-gray-900">店舗ごとの${label}求人票</p>
       <nav aria-label="店舗別の${label}求人票">
         <ul class="store-nav">
-          ${byArea((o) => o.comingSoon ? '' : `<li><a href="job-${o.slug}-${kind}.html">${o.name}の${label}求人</a></li>`)}
+          ${byArea((o) => `<li><a href="job-${o.slug}-${kind}.html">${o.name}の${label}求人</a></li>`, stores.filter((o) => !o.comingSoon && !o.paused))}
         </ul>
       </nav>`
 // トップと各ガイドの求人検索。募集中の店舗だけを、求人票と同じデータから生成する。
 const regions = { 東京都: '東京', 神奈川県: '横浜', 埼玉県: '大宮', 大阪府: '大阪', 沖縄県: '沖縄' }
 const finder = (role = 'part') => {
-  const active = stores.filter(s => !s.comingSoon)
+  const active = stores.filter(s => !s.comingSoon && !s.paused)
   const rows = active.map(s => {
     const area = regions[s.pref]
     if (!area) throw Error('地域が未登録 ' + s.name)
@@ -425,7 +442,7 @@ const finder = (role = 'part') => {
           <button type="button" data-role="full">正社員</button>
         </div>
         <div class="finder-areas" role="group" aria-label="希望の勤務地">
-          ${Object.values(regions).map(city => `<button type="button" data-city="${city}" aria-controls="finder-results" aria-expanded="false">${city}</button>`).join('\n          ')}
+          ${[...new Set(active.map(s => regions[s.pref]))].map(city => `<button type="button" data-city="${city}" aria-controls="finder-results" aria-expanded="false">${city}</button>`).join('\n          ')}
         </div>
         <p class="finder-status" role="status"></p>
         <ul id="finder-results">
@@ -823,13 +840,64 @@ const interviewGuideBody = `<div class="guide-summary">
   ])}
 `
 
+// --- 大阪の求人まとめ（「カードショップ 求人 大阪」「日本橋 カードショップ バイト」）: 大阪の 4 店は求人票の条件が同じで場所と取扱カードが違う → 通いやすさで選べる 1 枚 ---
+const osakaStores = stores.filter((s) => s.pref === '大阪府' && !s.comingSoon && !s.paused)
+const osakaBody = `<div class="guide-summary">
+        <p class="guide-summary__ttl">先に結論</p>
+        ${list([
+    `<strong>募集中の店舗</strong>：大阪・日本橋／難波エリアの${osakaStores.length}店（${osakaStores.map((s) => s.name).join('・')}）。アルバイトも正社員も募集しています。`,
+    '<strong>アルバイト</strong>：本採用 時給1,500円〜（試用期間（3ヶ月〜）は時給1,400円）。週3日以上のシフト制です。',
+    '<strong>正社員</strong>：月給25万円〜50万円。賞与年2回・昇給年1回・社会保険完備。',
+    '<strong>応募</strong>：ポケカの知識は入社後に学べます。履歴書は面接時でOK。応募から3営業日以内に担当者よりご連絡します。',
+  ])}
+      </div>
+      ${guideNote}
+
+      ${h2('stores', '大阪で募集中の店舗を比べる')}
+      <p class="mb-4">募集条件は${osakaStores.length}店とも同じです。違うのは場所と取扱カードなので、通いやすさと好きなカードで選べます。面接では複数の店舗を希望として伝えられます。</p>
+      ${osakaStores.map((s) => `${h3(`ニンニン${s.name}${s.opening ? `（${s.opening}）` : ''}`)}
+      <dl class="store-dl">
+        <dt>最寄り駅</dt><dd>${s.access}<br><span class="text-sm text-gray-500">${s.stations}</span></dd>
+        <dt>住所</dt><dd>${s.pref}${s.city}${s.street}<br><a href="${mapLink(s)}" target="_blank" rel="noopener noreferrer" class="store-dl__map">Googleマップで見る</a></dd>
+        <dt>取扱カード</dt><dd>${s.titles}</dd>
+        <dt>求人票</dt><dd>${glink(`job-${s.slug}-part.html`, `${s.name}のアルバイト求人`)}<br>${glink(`job-${s.slug}-full.html`, `${s.name}の正社員求人`)}<br>${glink(`store-${s.slug}.html`, `${s.name}の店舗紹介`)}</dd>
+      </dl>`).join('\n      ')}
+      <p class="mt-4 mb-4">${glink('store-shinsaibashi.html', '心斎橋店')}もオープン予定で、オープニングスタッフの募集を予定しています。</p>
+
+      ${h2('work', '大阪の店舗での仕事内容')}
+      <p class="mb-4">アルバイトは、レジ対応・カード販売の接客、商品の陳列や在庫補充、カードの仕分け・スリーブ入れから始めて、慣れてきたら買取査定の補助も担当します。正社員は、買取査定・在庫管理・値付け、オリパの企画、イベントの企画サポート、SNS運用まで任されます。</p>
+      <p class="mb-4">大阪店の店長によると、ニンニン大阪ではスタッフの8割がトレカ未経験から始めて活躍しています。</p>
+      ${q('大会運営や買取、SNS発信など幅広い仕事に関われるため、毎日変化があって飽きません。', '大阪店 店長', 'interview.html#osaka')}
+
+      ${h2('conditions', '勤務時間と応募できる方')}
+      <dl class="store-dl">
+        <dt>アルバイト</dt><dd>平日 12:45〜20:15／土日祝 10:45〜20:15（週3日以上）。店舗により時短応相談。高校生不可、学生は応相談。</dd>
+        <dt>正社員</dt><dd>10:00〜20:00（実働8時間・シフト制）。未経験者歓迎。</dd>
+        <dt>交通費</dt><dd>アルバイトは一部支給（上限あり）</dd>
+      </dl>
+      <p class="mt-4 mb-4">くわしい条件は${glink('jobs.html', '募集要項')}をご覧ください。</p>
+
+      ${h2('flow', '応募から入社までの流れ')}
+      ${flowList}
+
+      ${related([
+    [GUIDE, 'カードショップのバイトはきつい？（仕事内容・知識・大変なところ・時給）'],
+    [GUIDE_FULL, 'カードショップの正社員はきつい？（仕事内容・給料・年収・休日）'],
+    [GUIDE_INTERVIEW, 'カードショップの面接で聞かれること（志望動機・服装・持ち物）'],
+  ])}
+`
+
 const guides = [
+  { file: OSAKA, published: '2026-12-16', cta: 'osaka-bottom', tag: 'OSAKA', crumb: '大阪の求人', body: osakaBody,
+    title: `大阪・日本橋のカードショップ求人｜アルバイト時給1,500円〜・正社員月給25万円〜｜ポケカ専門店ニンニン`,
+    desc: `大阪・日本橋／難波のカードショップ（トレカショップ）の求人。ポケカ専門店ニンニンの${osakaStores.length}店でアルバイト（本採用時給1,500円〜・試用期間は時給1,400円）と正社員（月給25万円〜50万円）を募集中。最寄り駅と取扱カードで店舗を比べられます。未経験歓迎、履歴書は面接時でOK。`,
+    h1: '大阪・日本橋のカードショップ求人（アルバイト・正社員）', lead: `日本橋・難波エリアの${osakaStores.length}店で募集中｜未経験歓迎` },
   { file: GUIDE, published: '2026-10-28', cta: 'guide-bottom', tag: 'JOB GUIDE', crumb: 'お仕事ガイド', body: jobGuideBody,
-    title: 'カードショップのバイトはきつい？仕事内容・知識・時給をポケカ専門店が解説｜ニンニン採用',
+    title: 'カードショップ店員はやめとけ？きつい？バイトの仕事内容・時給をポケカ専門店が解説｜ニンニン採用',
     desc: 'カードショップ（トレカショップ）のバイトの仕事内容、ポケカの知識は必要か、大変なところ、時給・給料、高校生や大学生は働けるか、面接で聞かれることを、全国11拠点のポケカ専門店ニンニンの募集条件と店長の声をもとにまとめました。',
     h1: 'カードショップのバイトはきつい？仕事内容・時給・面接', lead: '仕事内容・知識・大変なところ・時給・面接をポケカ専門店ニンニンが解説' },
   { file: GUIDE_FULL, published: '2026-11-12', cta: 'guide-full-bottom', tag: 'FULL-TIME GUIDE', crumb: '正社員ガイド', body: fullGuideBody,
-    title: 'カードショップの正社員はきつい？仕事内容・給料・休日をポケカ専門店が解説｜ニンニン採用',
+    title: 'カードショップの正社員はきつい？仕事内容・給料・年収・休日をポケカ専門店が解説｜ニンニン採用',
     desc: 'カードショップ（トレカショップ）の正社員の仕事内容、きついと言われる点、月給・賞与・年収の考え方、勤務時間と休日、未経験やアルバイトから正社員になれるかを、全国11拠点のポケカ専門店ニンニンの募集条件と店長の声をもとにまとめました。',
     h1: 'カードショップの正社員はきつい？仕事・給料・休日', lead: '仕事内容・大変なところ・月給と賞与・勤務時間をポケカ専門店ニンニンが解説' },
   { file: GUIDE_INTERVIEW, published: '2026-11-12', cta: 'guide-interview-bottom', tag: 'INTERVIEW GUIDE', crumb: '面接ガイド', body: interviewGuideBody,
@@ -868,7 +936,7 @@ const jobPage = (s, kind) => {
   const desc = `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の${k.label}求人。${k.descCond}。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、${k.descRole}を募集中。`
   const ogImage = existsSync(join(ROOT, `img/ogp/store-${s.slug}.jpg`)) ? `${SITE}img/ogp/store-${s.slug}.jpg?v=20261127b` : `${SITE}img/ogp.png?v=20261015`
   const applyHref = `${k.apply}&location=${encodeURIComponent(s.formValue)}`
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(full + ' ' + addr)}`
+  const mapUrl = mapLink(s)
   const job = posting(k.base, s, file)
   const intro = (job.description.match(/<p>([\s\S]*?)<\/p>/) || [])[1] || ''
   const ldBlocks = [
@@ -1000,7 +1068,7 @@ ${s.quote && s.interview ? q(s.quote, s.quoteBy, s.interview) : ''}
         <dt>採用ダイヤル</dt><dd><a href="tel:03-4363-7710" class="font-num">03-4363-7710</a>（年中無休 13:00〜20:00）</dd>
       </dl>
       ${s.photo ? `<div class="store-card store-card--page mt-5"><div class="store-img"><img src="${s.photo}" alt="${full}の店内" decoding="async" loading="lazy"></div></div>` : ''}
-      <p class="mt-4 text-sm"><a href="store-${s.slug}.html" class="store-dl__map">${s.name}の店舗紹介を見る →</a></p>
+      <p class="mt-4 text-sm"><a href="store-${s.slug}.html" class="store-dl__map">${s.name}の店舗紹介を見る →</a></p>${s.pref === '大阪府' ? `\n      <p class="mt-2 text-sm"><a href="${OSAKA}" class="store-dl__map">大阪の求人をまとめて比べる →</a></p>` : ''}
       <p class="mt-2 text-sm"><a href="interview.html" class="store-dl__map">店長インタビューを読む →</a></p>
     </div>
   </section>
@@ -1036,7 +1104,24 @@ ${s.quote && s.interview ? q(s.quote, s.quoteBy, s.interview) : ''}
 ${bodyBottom}
 `
 }
-const jobStores = stores.filter((s) => !s.comingSoon)
+const jobStores = stores.filter((s) => !s.comingSoon && !s.paused)
+// 募集停止中の店の求人票 URL は消さずに店舗ページへ転送（Google しごと検索・共有済みリンクから来た人のため）
+for (const s of stores.filter((o) => o.paused)) for (const kind of ['part', 'full']) {
+  writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ニンニン${s.name}は現在募集していません</title>
+  <meta http-equiv="refresh" content="0; url=store-${s.slug}.html">
+  <link rel="canonical" href="https://nin-nin-pokeka.jp/recruit/store-${s.slug}.html">
+</head>
+<body>
+  <p><a href="store-${s.slug}.html">ニンニン${s.name}は現在募集していません（店舗ページへ）</a></p>
+</body>
+</html>
+`)
+}
 for (const s of jobStores) for (const kind of ['part', 'full']) {
   writeFileSync(join(ROOT, `job-${s.slug}-${kind}.html`), floatCta(finish(s, jobPage(s, kind)), `${jobKinds[kind].apply}&location=${encodeURIComponent(s.formValue)}`, 'この求人に応募する'))
 }
@@ -1046,7 +1131,7 @@ console.log(`wrote ${jobStores.length * 2} job pages`)
 const today = new Date().toISOString().slice(0, 10)
 const sm = read('sitemap.xml')
 // OPEN 前（comingSoon）の店舗は noindex なので sitemap に載せない
-const block = stores.filter((s) => !s.comingSoon).flatMap((s) => [`store-${s.slug}`, `job-${s.slug}-part`, `job-${s.slug}-full`]).map((f) => `  <url>\n    <loc>${SITE}${f}.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`).join('\n')
+const block = stores.filter((s) => !s.comingSoon).flatMap((s) => s.paused ? [`store-${s.slug}`] : [`store-${s.slug}`, `job-${s.slug}-part`, `job-${s.slug}-full`]).map((f) => `  <url>\n    <loc>${SITE}${f}.html</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`).join('\n')
 const next = sm.includes('<!-- stores -->')
   ? sm.replace(/<!-- stores -->[\s\S]*?<!-- \/stores -->/, `<!-- stores -->\n${block}\n  <!-- /stores -->`)
   : sm.replace('</urlset>', `  <!-- stores -->\n${block}\n  <!-- /stores -->\n</urlset>`)
