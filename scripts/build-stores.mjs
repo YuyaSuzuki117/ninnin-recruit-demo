@@ -37,6 +37,21 @@ const GUIDE_INTERVIEW = 'cardshop-mensetsu-guide.html' // 「カードショッ�
 // 「募集中（○月○日 更新）」に出す日付 = 生成した日（JST）。AI の回答や求職者が「古い求人か」を判断する材料
 const jst = new Date(Date.now() + 9 * 3600e3)
 const updated = `${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日`
+// 採用ダイヤル（2026-12-23 NINJA 指定の割り振り）。店が決まっているページはその地域の番号だけ、共通ページは 3 地域の一覧を出す
+const TEL = '03-4363-7710' // 秋葉原・中野・横浜
+const telOf = (s) => s.pref === '大阪府' ? '06-6647-3383' : ['ikebukuro', 'omiya'].includes(s.slug) ? '03-6907-2134' : TEL
+const TEL_AREAS = [['秋葉原・中野', TEL], ['池袋・大宮', '03-6907-2134'], ['大阪', '06-6647-3383']]
+const telInline = TEL_AREAS.map(([a, t]) => `${a} <a href="tel:${t}" class="font-num whitespace-nowrap">${t}</a>`).join('／')
+const telList = `<div id="tel"><ul class="tel-areas">${TEL_AREAS.map(([a, t]) => `<li><span>${a}</span><a href="tel:${t}" class="font-num">${t}</a></li>`).join('')}</ul></div>`
+// jobs.html から写した共通部分（#tel への導線・一覧）を、その店の番号に置き換える
+const telFix = (html, no) => html
+  .replaceAll(telInline, `<a href="tel:${TEL}" class="font-num">${TEL}</a>`)
+  .replaceAll('href="#tel"', `href="tel:${TEL}"`).replaceAll('地域別の電話番号', TEL)
+  .replaceAll(TEL, no)
+// 複数の地域を扱うガイドは一覧にする
+const telGuide = (html) => html
+  .replaceAll(`<a href="tel:${TEL}" class="font-num">${TEL}</a>`, telInline)
+  .replaceAll(`<a href="tel:${TEL}" class="cta-phone font-num">${TEL}</a>`, telList)
 const typeParam = { part: 'entry.html?type=%E3%82%A2%E3%83%AB%E3%83%90%E3%82%A4%E3%83%88', full: 'entry.html?type=%E6%AD%A3%E7%A4%BE%E5%93%A1' }
 
 // 地図リンク: 店の Google ビジネスプロフィール（営業時間・クチコミ・経路）を直接開く。店名＋住所の検索だと 12 店中 5 店でプロフィールが開かなかった（2026-12-16 実測）
@@ -105,7 +120,7 @@ const page = (s) => {
   // 求職者の検索語（「カードショップ バイト」「トレカ 求人」）も入れる
   const desc = s.comingSoon
     ? `ポケモンカード専門のカードショップ「ニンニン」の${s.name}はオープン予定。オープニングスタッフ（アルバイト・正社員）の募集を予定しています。未経験歓迎、ポケカの知識は入社後に学べます。`
-    : s.paused ? `${full}（${s.access}）は現在、アルバイト・正社員とも募集していません。東京・横浜・大宮・大阪の店舗ではポケモンカード専門カードショップの販売・買取スタッフを募集中です。`
+    : s.paused ? `${full}（${s.access}）は現在、アルバイト・正社員とも募集していません。東京・大宮・大阪の店舗ではポケモンカード専門カードショップの販売・買取スタッフを募集中です。`
     // スマホの検索結果は先頭 70 字前後で切れる → 給与と応募のしやすさを先に、住所は後ろに
     : `${s.opening ? `${s.opening}・オープニングスタッフ募集。` : ''}${full}の求人。アルバイト本採用時給1,500円〜（試用期間は時給1,400円）、正社員月給25万円〜50万円。未経験歓迎、履歴書は面接時でOK。${s.access}のポケモンカード専門カードショップで、トレカの販売・買取スタッフを募集中（${addr}）。`
   const url = `${SITE}store-${s.slug}.html`
@@ -132,7 +147,7 @@ const page = (s) => {
       </div>` : s.paused ? `
       <div class="store-coming-box">
         <p class="store-coming-box__lead">現在、${s.name}の募集は行っていません</p>
-        <p class="jp-text">東京・横浜・大宮・大阪の店舗では、アルバイト・正社員を募集しています。</p>
+        <p class="jp-text">東京・大宮・大阪の店舗では、アルバイト・正社員を募集しています。</p>
         <div class="job-pick__actions">
           <a class="btn-primary job-pick__btn" data-cta="store-paused" href="jobs.html">募集中の求人を見る</a>
         </div>
@@ -389,7 +404,8 @@ const introList = (html) => html.replace(/<p class="job-intro">([\s\S]*?)<\/p>/,
   return m ? `<p class="jp-text text-gray-700 leading-relaxed mb-2">主なお仕事</p>\n      <ul class="guide-list job-intro-list">${m[2].split('、').map((i) => `<li>${i}</li>`).join('')}</ul>`
     : `<p class="jp-text text-gray-700 leading-relaxed mb-3">${sen}。</p>`
 }).join('\n      '))
-const finish = (s, html) => {
+const finish = (s, html) => telFix(finishText(s, html), telOf(s))
+const finishText = (s, html) => {
   const out = s.genre ? genreSwap(html, s.genre) : html
   const paid = s.partPay ? paySwap(out, s.partPay) : out
   // 雇用主が違う店は、応募ボタンのあるカードにも雇用主を出す（店舗情報の表まで読まない人向け）
@@ -643,7 +659,7 @@ const jobGuideBody = `<div class="guide-summary">
       <p class="mb-4">${glink(GUIDE_FULL, 'カードショップの正社員の仕事内容・給料・休日・大変なところをくわしく見る →')}</p>
 
       ${h2('stores', 'ニンニンで働ける店舗')}
-      <p class="mb-4">東京（秋葉原・中野・池袋）・横浜・大宮・大阪（日本橋）・沖縄の全国11拠点で募集しています。店舗ごとの住所・最寄り駅と応募条件は各店舗の求人ページにまとめています。</p>
+      <p class="mb-4">東京（秋葉原・中野・池袋）・大宮・大阪（日本橋）の店舗で募集しています。店舗ごとの住所・最寄り駅と応募条件は各店舗の求人ページにまとめています。</p>
       <nav aria-label="店舗別求人">
         <ul class="store-nav">
           ${storeItems}
@@ -742,7 +758,7 @@ const fullGuideBody = `<div class="guide-summary">
       <p class="mb-4">面接で聞かれることや志望動機の考え方は${glink(GUIDE_INTERVIEW, 'カードショップの面接で聞かれること')}にまとめています。</p>
 
       ${h2('stores', '正社員を募集している店舗')}
-      <p class="mb-4">東京（秋葉原・中野・池袋）・横浜・大宮・大阪（日本橋）・沖縄の全国11拠点のいずれかに配属となります。勤務地は面接でご希望をお伺いし、自宅から通いやすい店舗への配属を基本としています。</p>
+      <p class="mb-4">東京（秋葉原・中野・池袋）・大宮・大阪（日本橋）の店舗のいずれかに配属となります。勤務地は面接でご希望をお伺いし、自宅から通いやすい店舗への配属を基本としています。</p>
       ${storesBlock}
       ${jobLinks('full', '正社員')}
 
@@ -828,7 +844,7 @@ const interviewGuideBody = `<div class="guide-summary">
       <p class="mt-4 mb-4">くわしい条件は${glink('jobs.html#part-time', 'アルバイトの募集要項')}・${glink('jobs.html#full-time', '正社員の募集要項')}をご覧ください。</p>
 
       ${h2('stores', '面接を受けられる店舗')}
-      <p class="mb-4">面接は店舗で行います。東京（秋葉原・中野・池袋）・横浜・大宮・大阪（日本橋）・沖縄の全国11拠点で募集しています。</p>
+      <p class="mb-4">面接は店舗で行います。東京（秋葉原・中野・池袋）・大宮・大阪（日本橋）の店舗で募集しています。</p>
       ${storesBlock}
       ${jobLinks('part', 'アルバイト')}
 
@@ -905,7 +921,7 @@ const guides = [
     desc: 'カードショップ（トレカショップ）のバイト・正社員の面接で聞かれること、志望動機の考え方と例、ポケカの知識は必要か、服装と持ち物、応募から入社までの流れを、全国11拠点のポケカ専門店ニンニンの採用チームがまとめました。',
     h1: 'カードショップの面接では何を聞かれる？', lead: '聞かれること・志望動機・服装と持ち物・応募からの流れをポケカ専門店ニンニンが解説' },
 ]
-for (const g of guides) { writeFileSync(join(ROOT, g.file), guidePage(g)); console.log(`wrote ${g.file}`) }
+for (const g of guides) { writeFileSync(join(ROOT, g.file), g.file === OSAKA ? telFix(guidePage(g), telOf({ pref: '大阪府' })) : telGuide(guidePage(g))); console.log(`wrote ${g.file}`) }
 
 // --- 求人票ページ（1 ページ 1 求人）: job-<slug>-part.html / job-<slug>-full.html ---
 // Google しごと検索は「1 つの求人だけを載せたページ」の JobPosting しか出さない（アルバイトと正社員を並べた店舗ページは対象外）。

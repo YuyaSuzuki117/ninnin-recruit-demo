@@ -129,7 +129,8 @@
     "x": "ninninyokohama",
     "titles": "ポケモン",
     "note": "2026年3月にグランドオープンした店舗です。",
-    "posted": "2026-10-10"
+    "posted": "2026-10-10",
+    "paused": true
   },
   {
     "slug": "omiya",

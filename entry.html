@@ -36,7 +36,7 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Barlow+Condensed:wght@600;700&display=swap"></noscript>
 
   <!-- カスタムCSS -->
-  <link rel="stylesheet" href="css/custom.css?v=20261212b">
+  <link rel="stylesheet" href="css/custom.css?v=20261224a">
   <link rel="stylesheet" href="css/tailwind.css?v=20261123b">
 
   <!-- Microsoft Clarity（ヒートマップ・行動記録）— ▼ "CLARITY_PROJECT_ID" を実プロジェクトIDに置換すると有効化 -->
@@ -111,8 +111,8 @@
     <div class="max-w-[1200px] mx-auto px-5 lg:px-8 flex items-center justify-between h-9">
       <p class="text-[11px] tracking-wider opacity-70">株式会社NINJA ｜ ポケモンカード専門店「ニンニン」</p>
       <div class="flex items-center gap-4">
-        <a href="tel:03-4363-7710" class="text-[11px] font-medium tracking-wide hover:text-pika transition-colors">
-          <svg class="inline w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>03-4363-7710
+        <a href="#tel" class="text-[11px] font-medium tracking-wide hover:text-pika transition-colors">
+          <svg class="inline w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>地域別の電話番号
         </a>
         <a href="entry.html" class="top-bar-cta" data-cta="header">エントリー</a>
       </div>
@@ -152,7 +152,7 @@
         <a href="index.html#interview" class="mobile-menu-link">先輩の声</a>
         <a href="index.html#jobs" class="mobile-menu-link">募集要項</a>
         <div class="mobile-menu__footer">
-          <a href="tel:03-4363-7710" class="mobile-menu__phone">03-4363-7710</a>
+          <a href="#tel" class="mobile-menu__phone">地域別の電話番号</a>
           <p class="text-xs mt-1 mb-4 mobile-menu__hours">年中無休 / 受付時間 13:00〜20:00</p>
           <a href="entry.html" class="mobile-menu__cta" data-cta="mobile-menu">応募フォームへ</a>
         </div>
@@ -373,8 +373,7 @@
                       <option value="池袋店">池袋店</option>
                       <option value="トレレン秋葉原店">トレレン秋葉原店</option>
                     </optgroup>
-                    <optgroup label="神奈川・埼玉">
-                      <option value="横浜店">横浜店</option>
+                    <optgroup label="埼玉">
                       <option value="大宮店（2026年夏〜秋OPEN予定）">大宮店</option>
                     </optgroup>
                     <optgroup label="OPEN予定（オープニングスタッフ）">
@@ -443,7 +442,7 @@
                 </button>
               </div>
               <p class="text-xs text-gray-500 text-center mt-3">入力情報はSSL暗号化通信で安全に送信されます</p>
-              <p class="lg:hidden text-xs text-gray-500 text-center leading-relaxed">入力が難しい方はお電話でも応募できます <a href="tel:03-4363-7710" class="font-num font-bold text-navy underline underline-offset-2">03-4363-7710</a>（年中無休 13:00〜20:00）</p>
+              <p class="lg:hidden text-xs text-gray-500 text-center leading-relaxed">入力が難しい方はお電話でも応募できます 秋葉原・中野 <a href="tel:03-4363-7710" class="font-num font-bold text-navy underline underline-offset-2 whitespace-nowrap">03-4363-7710</a>／池袋・大宮 <a href="tel:03-6907-2134" class="font-num font-bold text-navy underline underline-offset-2 whitespace-nowrap">03-6907-2134</a>／大阪 <a href="tel:06-6647-3383" class="font-num font-bold text-navy underline underline-offset-2 whitespace-nowrap">06-6647-3383</a>（年中無休 13:00〜20:00）</p>
 
             </form>
           </div>
@@ -452,12 +451,12 @@
         <!-- 右カラム: 連絡先・補足情報（デスクトップ） -->
         <div class="hidden lg:block lg:col-span-1 sticky top-28 slide-right">
           <!-- 電話お問い合わせ -->
-          <div class="border border-[#C8C8C0] bg-white mb-5">
+          <div data-anchor="tel" class="border border-[#C8C8C0] bg-white mb-5">
             <div class="bg-navy px-5 py-3">
               <h3 class="text-white font-bold text-sm">お電話でのご応募</h3>
             </div>
             <div class="px-5 py-5 text-center">
-              <a href="tel:03-4363-7710" class="block font-num font-extrabold text-2xl text-navy tracking-wide hover:text-pika-dark transition-colors">03-4363-7710</a>
+              <ul class="tel-areas tel-areas--light"><li><span>秋葉原・中野</span><a href="tel:03-4363-7710" class="font-num">03-4363-7710</a></li><li><span>池袋・大宮</span><a href="tel:03-6907-2134" class="font-num">03-6907-2134</a></li><li><span>大阪</span><a href="tel:06-6647-3383" class="font-num">06-6647-3383</a></li></ul>
               <p class="text-xs text-gray-500 mt-2">年中無休 / 受付時間 13:00〜20:00</p>
             </div>
           </div>
@@ -529,12 +528,12 @@
       </div>
 
       <!-- モバイル: 電話お問い合わせ -->
-      <div class="lg:hidden mt-10 border border-[#C8C8C0] bg-white">
+      <div id="tel" class="lg:hidden mt-10 border border-[#C8C8C0] bg-white">
         <div class="bg-navy px-5 py-3">
           <h3 class="text-white font-bold text-sm">お電話でのご応募</h3>
         </div>
         <div class="px-5 py-5 text-center">
-          <a href="tel:03-4363-7710" class="block font-num font-extrabold text-2xl text-navy tracking-wide">03-4363-7710</a>
+          <ul class="tel-areas tel-areas--light"><li><span>秋葉原・中野</span><a href="tel:03-4363-7710" class="font-num">03-4363-7710</a></li><li><span>池袋・大宮</span><a href="tel:03-6907-2134" class="font-num">03-6907-2134</a></li><li><span>大阪</span><a href="tel:06-6647-3383" class="font-num">06-6647-3383</a></li></ul>
           <p class="text-xs text-gray-500 mt-2">年中無休 / 受付時間 13:00〜20:00</p>
         </div>
       </div>
@@ -594,13 +593,13 @@
 
   <div class="floating-cta" id="floating-cta" aria-label="応募">
     <a href="entry.html" class="floating-cta-btn cta-shimmer" data-cta="floating">今すぐ応募する</a>
-    <a href="tel:03-4363-7710" class="floating-cta-phone font-num">
+    <a href="#tel" class="floating-cta-phone font-num">
       <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
       電話
     </a>
   </div>
 
   <!-- JavaScript -->
-  <script src="js/main.js?v=20261212b"></script>
+  <script src="js/main.js?v=20261224a"></script>
 </body>
 </html>

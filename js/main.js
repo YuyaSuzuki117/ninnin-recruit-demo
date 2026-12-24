@@ -323,6 +323,8 @@ function initSmoothScroll() {
         return;
       }
       if (!target) return;
+      // 応募ページの電話欄は PC とスマホで別の要素。隠れている側なら見えている側へ送る
+      if (!target.getClientRects().length) target = document.querySelector(`[data-anchor="${targetId.slice(1)}"]`) || target;
 
       e.preventDefault();
 
@@ -835,10 +837,13 @@ function initFormValidation() {
     msg.setAttribute('role', 'alert');
     msg.tabIndex = -1;
     msg.textContent = error;
-    const tel = document.createElement('a');
-    tel.href = 'tel:03-4363-7710';
-    tel.textContent = '03-4363-7710（年中無休 13:00〜20:00）';
-    msg.append(tel);
+    [['秋葉原・中野', '03-4363-7710'], ['池袋・大宮', '03-6907-2134'], ['大阪', '06-6647-3383']].forEach(([area, no]) => {
+      const tel = document.createElement('a');
+      tel.href = `tel:${no}`;
+      tel.textContent = `${area} ${no}`;
+      tel.style.display = 'block';
+      msg.append(tel);
+    });
     form.append(msg);
     if (liveRegion) liveRegion.textContent = '';
     msg.focus();

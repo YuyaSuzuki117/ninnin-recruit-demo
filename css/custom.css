@@ -4034,3 +4034,14 @@ article .finder-roles, article .finder-areas { max-width: 100%; }
   .job-pick__pay .pay-label { margin-left: 4px; }
   .finder li a[data-kind="part"] strong { font-size: 14px; }
 }
+
+/* ========== 地域別の採用ダイヤル ========== */
+.tel-areas { list-style: none; margin: 0 auto 8px; padding: 0; max-width: 420px; }
+.tel-areas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
+.tel-areas span { color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.tel-areas a { display: flex; align-items: center; min-height: 48px; color: #fff; font-size: 22px; font-weight: 800; white-space: nowrap; text-decoration: none; }
+.tel-areas a:hover { color: var(--pika); }
+.tel-areas--light li { border-color: #C8C8C0; }
+.tel-areas--light span, .tel-areas--light a { color: var(--navy); }
+.tel-areas--light a { font-size: 18px; }
+.tel-areas--light a:hover { color: #B8930A; }
