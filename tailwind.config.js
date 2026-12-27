@@ -8,7 +8,8 @@ module.exports = {
         // pika.dark は文字・アイコン用（白/淡黄の背景でコントラスト 4.5:1 以上・2026-10-15 に #B8930A から変更）
         pika: { DEFAULT: '#FFCB05', dark: '#7A5F00', light: '#FFF7CC', '50': '#FFFDF0' },
         navy: { DEFAULT: '#2B2B2B', deep: '#1A1A1A', light: '#4A4A4A' },
-        accent: '#E63946',
+        accent: '#D62839',
+        gray: { 500: '#646B79' }, // 既定の #6B7280 はクリーム・薄いグレーの面で 4.5:1 に届かない（2026-12-27）
         body: '#1D1D1B',
         cream: '#FAF6EE',
         cool: '#F3F3EF',

@@ -11,7 +11,7 @@
   --navy: #2B2B2B;
   --navy-deep: #1A1A1A;
   --navy-light: #4A4A4A;
-  --accent: #E63946;
+  --accent: #D62839;
   --body: #1D1D1B;
   --cream: #FAF6EE;
   --cool: #F3F3EF;
@@ -107,7 +107,7 @@ strong { color: var(--body); }
   line-height: 1;
 }
 .top-bar a { color: #8A99B0; text-decoration: none; }
-.top-bar-cta {
+.top-bar .top-bar-cta {
   background: var(--pika);
   color: var(--navy-deep);
   font-size: 12px;
@@ -117,7 +117,7 @@ strong { color: var(--body); }
   text-decoration: none;
   transition: background 0.2s;
 }
-.top-bar-cta:hover { background: #FFD42A; }
+.top-bar .top-bar-cta:hover { background: #FFD42A; }
 
 @media (max-width: 767px) {
   .top-bar { display: none; }
@@ -1083,6 +1083,8 @@ strong { color: var(--body); }
     grid-row: span 1;
     aspect-ratio: 16/9;
   }
+  /* 2 列だと最後の 1 枚が余って右が空く */
+  .gallery-item:nth-child(6) { display: none; }
 }
 
 
@@ -1443,7 +1445,7 @@ strong { color: var(--body); }
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .job-header--full .job-type { color: var(--navy); }
 .job-header--part .job-type { color: #fff; }
@@ -1901,11 +1903,12 @@ strong { color: var(--body); }
   background: var(--navy-deep, #1A1A1A);
   z-index: 110;
   transform: translateX(100%);
-  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  visibility: hidden;
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1), visibility 0s linear 0.3s;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-.mobile-menu.open { transform: translateX(0); }
+.mobile-menu.open { transform: translateX(0); visibility: visible; transition-delay: 0s; }
 
 .mobile-menu-overlay {
   position: fixed;
@@ -2821,7 +2824,7 @@ strong { color: var(--body); }
 }
 .salary-card__amount .separator {
   margin: 0 4px;
-  color: var(--pika-dark);
+  color: #7A5F00;
 }
 .salary-card--secondary .salary-card__amount .separator {
   color: var(--navy);
@@ -3076,7 +3079,7 @@ select.form-input {
    NAV LINK ACTIVE — Section highlight via IntersectionObserver
    ========================================================== */
 .nav-link--active {
-  color: var(--pika-dark, #B8930A);
+  color: #7A5F00;
 }
 .nav-link--active::after {
   transform: scaleX(1);
@@ -3554,7 +3557,7 @@ body { overflow-x: clip; }
 /* ==== /integrator-320 ==== */
 
 /* ==== store-pages 2026-10-12 ==== */
-.store-link { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--pika-text); }
+.store-link { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--pika-text); word-break: auto-phrase; text-wrap: balance; }
 .store-link:hover { text-decoration: underline; }
 .store-dl { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 12px; font-size: 14px; margin: 0; }
 .store-dl dt { font-weight: 700; color: var(--body); }
